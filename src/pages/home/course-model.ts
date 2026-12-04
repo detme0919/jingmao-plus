@@ -105,20 +105,18 @@ export function isCurrentPeriod(period: string, realWeek: number, week: number):
   return mins >= range[0] && mins <= range[1]
 }
 
-const BLOCK_COLORS = [
-  { bg: 'rgba(79, 70, 229, 0.10)', border: 'rgba(79, 70, 229, 0.45)', text: '#4338ca' },
-  { bg: 'rgba(13, 148, 136, 0.10)', border: 'rgba(13, 148, 136, 0.45)', text: '#0f766e' },
-  { bg: 'rgba(124, 58, 237, 0.10)', border: 'rgba(124, 58, 237, 0.45)', text: '#6d28d9' },
-  { bg: 'rgba(234, 88, 12, 0.12)', border: 'rgba(234, 88, 12, 0.5)', text: '#c2410c' },
-  { bg: 'rgba(225, 29, 72, 0.10)', border: 'rgba(225, 29, 72, 0.42)', text: '#be123c' },
-  { bg: 'rgba(2, 132, 199, 0.10)', border: 'rgba(2, 132, 199, 0.45)', text: '#075e94' }
-]
+/** 课程色板槽位：实际颜色在 global.css 里按 data-scheme 给浅/深两套 */
+const BLOCK_SLOTS = 6
 
 const colorMap: Record<string, number> = {}
 
 export function blockStyle(course: Course): CSSProperties {
   const key = String(course.name || '').trim()
-  if (!colorMap[key]) colorMap[key] = Object.keys(colorMap).length % BLOCK_COLORS.length
-  const palette = BLOCK_COLORS[colorMap[key]]
-  return { background: palette.bg, borderColor: palette.border, color: palette.text }
+  if (!colorMap[key]) colorMap[key] = Object.keys(colorMap).length % BLOCK_SLOTS
+  const i = colorMap[key] + 1
+  return {
+    background: `var(--jm-c${i}-bg)`,
+    borderColor: `var(--jm-c${i}-bd)`,
+    color: `var(--jm-c${i}-tx)`
+  }
 }

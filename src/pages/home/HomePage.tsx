@@ -4,6 +4,7 @@ import { ActionSheet, Button, Dialog, Toast } from 'antd-mobile'
 import WeekGrid from '@/pages/home/WeekGrid'
 import DebugBoundary from '@/pages/home/DebugBoundary'
 import DayView from '@/pages/home/DayView'
+import { CalendarIcon } from '@/components/icons'
 import { mergeManual } from '@/pages/home/course-model'
 import { api } from '@/api'
 import { storeApi, type CourseSelection } from '@/api/store'
@@ -187,7 +188,9 @@ export default function HomePage() {
     <>
       {!bound ? (
         <div className="app-card" style={{ textAlign: 'center', padding: '32px 20px' }}>
-          <div style={{ fontSize: 40 }}>🗓️</div>
+          <div className="jm-empty-icon">
+            <CalendarIcon size={34} strokeWidth={1.5} />
+          </div>
           <div style={{ marginTop: 12, fontWeight: 600, fontSize: 17 }}>选择班级导入课表</div>
           <div style={{ marginTop: 8, color: 'var(--jm-ink-2)', fontSize: 13, lineHeight: 1.7 }}>
             选择你所在的院系和班级，导入后课表保存在本机，之后打开自动加载。
@@ -222,7 +225,9 @@ export default function HomePage() {
           ) : null}
           {!error && table && !hasAnyCourse ? (
             <div className="app-card" style={{ textAlign: 'center', padding: '48px 24px', marginTop: 12 }}>
-              <div style={{ fontSize: 40 }}>🗓️</div>
+              <div className="jm-empty-icon jm-empty-icon--muted">
+                <CalendarIcon size={32} strokeWidth={1.5} />
+              </div>
               <div style={{ marginTop: 12, fontWeight: 600 }}>暂无课程数据</div>
               <div style={{ marginTop: 6, color: 'var(--jm-ink-2)', fontSize: 13 }}>
                 可以在「管理」中重新选择班级。

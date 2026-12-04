@@ -46,6 +46,7 @@ pub fn run() {
             commands::kq_login,
             commands::kq_profile,
             commands::kq_today,
+            commands::kq_records,
             commands::kq_current_week,
             commands::kq_logout,
             commands::kq_saved_cred,

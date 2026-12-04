@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { Button, Card, Dialog, ErrorBlock, Input, List, SpinLoading, Switch, Toast } from 'antd-mobile'
 import { useNavigate } from 'react-router-dom'
 import SubPage from '@/components/SubPage'
+import { ClockIcon, IconTile } from '@/components/icons'
 import { api } from '@/api'
 import type { KqProfile, KqRecord } from '@/types'
 
@@ -85,7 +86,7 @@ export default function KqPage() {
     }
   }
 
-  const openOfficialPage = () => navigate('/school?target=kq')
+  const openRecords = () => navigate('/kq/records')
 
   const unbind = async () => {
     const r = await Dialog.confirm({
@@ -170,7 +171,7 @@ export default function KqPage() {
               color="default"
               fill="outline"
               style={{ marginTop: 12 }}
-              onClick={openOfficialPage}
+              onClick={openRecords}
             >
               查看完整打卡记录
             </Button>
@@ -190,7 +191,11 @@ export default function KqPage() {
             {records.map((r, i) => (
               <List.Item
                 key={i}
-                prefix="🕐"
+                prefix={
+                  <IconTile size={28} tone="muted">
+                    <ClockIcon size={16} />
+                  </IconTile>
+                }
                 description={
                   <>
                     {r.typeName ? <div>{r.typeName}</div> : null}

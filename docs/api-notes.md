@@ -369,6 +369,14 @@ token=<token>&pid=yyzx&aid=catch
 | `/catch/core/Auth/getFaceConf` | GET | `conf_key=catch_use_face` | 是否启用刷脸 |
 | `/catch/core/syllabus/freeSignAjax` | POST | token, `idnum`, `position`, `iBeaconstr` | 学生打卡 |
 
+签到记录接口的两个实测结论（2026-12-04）：
+
+- `begintime` / `endtime` 是**日期**（`YYYY-MM-DD`，闭区间），可任意跨度；「今日签到」只是把两者取同一天
+- 响应 `data.data` 为记录数组，`data.pageInfo` 给出分页：`{page, pageSize, totalCount, totalPage}`，其中 `totalCount` 是**字符串**；`pageSize` 最大实测可用 50，服务端原样回显
+- 记录字段：`signintime`（`YYYY-MM-DD HH:mm:ss`）、`signday`（同上，非日期）、`time_part`（场景，如「自由签到」「5-6节上课」「夜晚归寝」）、`signtypename`（签到方式）、`position`（位置文案）、`location_type`（`1` 教学楼 / `3` 在校 / `8` 其他）、`status`
+
+App 内「查看完整打卡记录」就是按月调这个接口分页拉取（`kq_records` 命令），不再跳学校 H5。
+
 ### 5.4 打卡
 
 ```text

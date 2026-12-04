@@ -4,7 +4,7 @@ import { TabBar } from 'antd-mobile'
 import { CalendarIcon, GridIcon, UserIcon } from '@/components/icons'
 import LiquidGlass from '@/components/LiquidGlass'
 import { useThemeStore } from '@/store/theme'
-import { applyAccent } from '@/store/theme'
+import { applyAccent, applyScheme } from '@/store/theme'
 import HomePage from '@/pages/home/HomePage'
 import ToolkitPage from '@/pages/toolkit/ToolkitPage'
 import ProfilePage from '@/pages/profile/ProfilePage'
@@ -14,6 +14,7 @@ import LeaveListPage from '@/pages/leave/LeaveListPage'
 import LeaveApplyPage from '@/pages/leave/LeaveApplyPage'
 import LeaveDetailPage from '@/pages/leave/LeaveDetailPage'
 import KqPage from '@/pages/kq/KqPage'
+import KqRecordsPage from '@/pages/kq/KqRecordsPage'
 import QjPage from '@/pages/qj/QjPage'
 import SettingsPage from '@/pages/settings/SettingsPage'
 import DataManagePage from '@/pages/settings/DataManagePage'
@@ -30,12 +31,17 @@ const TAB_PATHS = TABS.map((t) => t.key)
 
 export default function App() {
   const accent = useThemeStore((s) => s.accent)
+  const scheme = useThemeStore((s) => s.scheme)
   const location = useLocation()
   const navigate = useNavigate()
 
   useEffect(() => {
     applyAccent(accent)
   }, [accent])
+
+  useEffect(() => {
+    applyScheme(scheme)
+  }, [scheme])
 
   const isTab = TAB_PATHS.includes(location.pathname)
 
@@ -51,6 +57,7 @@ export default function App() {
         <Route path="/leave/apply" element={<LeaveApplyPage />} />
         <Route path="/leave/detail/:id" element={<LeaveDetailPage />} />
         <Route path="/kq" element={<KqPage />} />
+        <Route path="/kq/records" element={<KqRecordsPage />} />
         <Route path="/qj" element={<QjPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/settings/data" element={<DataManagePage />} />

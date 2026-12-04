@@ -1,0 +1,106 @@
+/* 打卡记录（完整记录页） */
+
+/* 月份切换条 */
+.jm-recl-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 8px;
+}
+
+.jm-recl-nav {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border: none;
+  background: transparent;
+  color: var(--jm-brand);
+  font-size: 22px;
+  line-height: 1;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.jm-recl-nav:active:not(:disabled) {
+  background: var(--jm-brand-soft);
+}
+
+.jm-recl-nav:disabled {
+  color: var(--jm-ink-3);
+  opacity: 0.35;
+  cursor: default;
+}
+
+.jm-recl-month {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+.jm-recl-month-label {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--jm-ink);
+}
+
+.jm-recl-month-sub {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--jm-ink-3);
+}
+
+/* 分组表头：日期 + 当天次数 */
+.jm-recl-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.jm-recl-count {
+  font-size: 11px;
+  color: var(--jm-ink-3);
+  font-weight: 400;
+}
+
+/* 每行左侧时间 */
+.jm-recl-time {
+  display: inline-block;
+  min-width: 42px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--jm-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* antd 的 InfiniteScroll 默认是 flex 容器（会把列表挤成一列），这里改回块级 */
+.jm-recl-scroll.adm-infinite-scroll {
+  display: block;
+  padding: 18px 0 6px;
+}
+
+.jm-recl-foot {
+  padding: 14px 0 6px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--jm-ink-3);
+}
+
+/* 加载失败：提示 + 兜底入口 */
+.jm-recl-scroll .jm-tip {
+  padding: 28px 16px;
+}
+
+.jm-recl-err-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  margin-top: 14px;
+  font-size: 14px;
+}
+
+.jm-recl-err-actions .jm-retry {
+  margin-left: 0;
+}

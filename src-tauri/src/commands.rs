@@ -173,6 +173,28 @@ pub async fn kq_today(app: AppHandle) -> Result<Value, String> {
     Ok(json!(list))
 }
 
+/// 打卡记录（任意时间范围，服务端分页）：供「查看完整打卡记录」页使用
+#[tauri::command]
+pub async fn kq_records(
+    app: AppHandle,
+    begin: String,
+    end: String,
+    page: Option<u32>,
+    page_size: Option<u32>,
+) -> Result<Value, String> {
+    let store = app.state::<Store>();
+    let auth = kq_auth_from(&store)?;
+    let p = crate::kq::records(
+        &auth,
+        &begin,
+        &end,
+        page.unwrap_or(1),
+        page_size.unwrap_or(30),
+    )
+    .await?;
+    Ok(serde_json::to_value(&p).map_err(|e| e.to_string())?)
+}
+
 #[tauri::command]
 pub async fn kq_current_week(app: AppHandle) -> Result<Value, String> {
     let store = app.state::<Store>();

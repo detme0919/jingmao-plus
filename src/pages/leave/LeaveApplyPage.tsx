@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, DatePicker, Dialog, Input, Picker, TextArea, Toast } from 'antd-mobile'
 import SubPage from '@/components/SubPage'
+import { ClockIcon } from '@/components/icons'
 import { api } from '@/api'
 import type { LeaveConfig } from '@/types'
 import { TRAFFIC_WAYS } from '@/pages/leave/LeaveListPage'
@@ -124,7 +125,8 @@ export default function LeaveApplyPage() {
   return (
     <SubPage title="离校申请">
       <div className="jm-config-tip">
-        🕐 每日 {config?.outSchoolTime ?? '--:--'} - {config?.inSchoolTime ?? '--:--'}
+        <ClockIcon size={14} color="var(--jm-brand)" style={{ marginRight: 5, verticalAlign: '-2px' }} />
+        每日 {config?.outSchoolTime ?? '--:--'} - {config?.inSchoolTime ?? '--:--'}
         可出入校，离校与返校时间需相差 1 小时以上
       </div>
 
