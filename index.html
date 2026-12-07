@@ -7,8 +7,27 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#4f46e5" />
+    <meta name="theme-color" content="#f5f6f8" />
     <title>经贸+</title>
+    <script>
+      // 首帧前先把明暗写进 <html>，避免深色模式下闪一下浅色
+      (function () {
+        try {
+          var mode = localStorage.getItem('jm_scheme') || 'system'
+          var dark =
+            mode === 'dark' ||
+            (mode !== 'light' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches)
+          var root = document.documentElement
+          root.dataset.scheme = dark ? 'dark' : 'light'
+          root.dataset.prefersColorScheme = dark ? 'dark' : 'light'
+          root.style.colorScheme = dark ? 'dark' : 'light'
+          var meta = document.querySelector('meta[name="theme-color"]')
+          if (meta) meta.setAttribute('content', dark ? '#0f1216' : '#f5f6f8')
+        } catch (e) {}
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

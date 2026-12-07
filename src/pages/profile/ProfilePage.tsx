@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Card, Dialog, List, Toast } from 'antd-mobile'
 import PageShell from '@/components/PageShell'
+import { IconTile, InfoIcon, SettingsIcon } from '@/components/icons'
 import { api } from '@/api'
 import { isTokenExpired, storeApi } from '@/api/store'
 import type { Person, TokenRecord } from '@/types'
@@ -96,11 +97,24 @@ export default function ProfilePage() {
       </Card>
 
       <List style={{ marginTop: 14, borderRadius: 'var(--jm-radius-card)', overflow: 'hidden' }}>
-        <List.Item prefix="⚙️" arrow clickable onClick={() => navigate('/settings')}>
+        <List.Item
+          prefix={
+            <IconTile>
+              <SettingsIcon size={18} />
+            </IconTile>
+          }
+          arrow
+          clickable
+          onClick={() => navigate('/settings')}
+        >
           设置
         </List.Item>
         <List.Item
-          prefix="ℹ️"
+          prefix={
+            <IconTile>
+              <InfoIcon size={18} />
+            </IconTile>
+          }
           arrow
           clickable
           extra={version ? `v${version}` : ''}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Card, Dialog, List, Toast } from 'antd-mobile'
 import PageShell from '@/components/PageShell'
+import { DocIcon, ExitIcon, IconTile, LinkIcon, PinIcon } from '@/components/icons'
 import { api } from '@/api'
 import { isTokenExpired, storeApi } from '@/api/store'
 import type { Person, RegisterLink } from '@/types'
@@ -63,7 +64,9 @@ export default function ToolkitPage() {
       {clipLink ? (
         <Card style={{ borderRadius: 'var(--jm-radius-card)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{ fontSize: 22 }}>🔗</div>
+            <IconTile>
+              <LinkIcon size={17} />
+            </IconTile>
             <div style={{ flex: 1, fontSize: 13, lineHeight: 1.6 }}>
               <div style={{ fontWeight: 600 }}>剪贴板中有新的登记链接</div>
             </div>
@@ -99,7 +102,11 @@ export default function ToolkitPage() {
 
       <List header="常用服务" style={{ marginTop: 14, borderRadius: 'var(--jm-radius-card)', overflow: 'hidden' }}>
         <List.Item
-          prefix="🚪"
+          prefix={
+            <IconTile>
+              <ExitIcon size={18} />
+            </IconTile>
+          }
           description="离校申请与记录"
           arrow
           clickable
@@ -108,7 +115,11 @@ export default function ToolkitPage() {
           出校登记
         </List.Item>
         <List.Item
-          prefix="🕒"
+          prefix={
+            <IconTile>
+              <PinIcon size={18} />
+            </IconTile>
+          }
           description="定位打卡与签到记录"
           arrow
           clickable
@@ -117,7 +128,11 @@ export default function ToolkitPage() {
           打卡考勤
         </List.Item>
         <List.Item
-          prefix="📝"
+          prefix={
+            <IconTile>
+              <DocIcon size={18} />
+            </IconTile>
+          }
           description="请假记录与申请进度"
           arrow
           clickable

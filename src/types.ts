@@ -48,6 +48,15 @@ export interface KqRecord {
   status: string
 }
 
+/** 打卡记录分页（服务端分页，见 /core/Signin/getFreeSignAjax 的 pageInfo） */
+export interface KqRecordPage {
+  records: KqRecord[]
+  page: number
+  pageSize: number
+  total: number
+  totalPages: number
+}
+
 export interface LeaveRecord {
   id: string
   beginTime: string

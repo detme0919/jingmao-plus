@@ -21,7 +21,7 @@ const CATEGORIES: Category[] = [
     id: 'login',
     name: '登录状态',
     desc: '统一认证 token 与个人信息缓存',
-    color: '#005dac',
+    color: 'var(--jm-cat-1)',
     count: async () => {
       const token = await storeApi.getLoginToken()
       const person = await storeApi.getPerson()
@@ -36,7 +36,7 @@ const CATEGORIES: Category[] = [
     id: 'link',
     name: '登记链接',
     desc: '剪贴板保存的出校登记链接',
-    color: '#2f7cc4',
+    color: 'var(--jm-cat-2)',
     count: async () => ((await storeApi.getRegisterLink()) ? 1 : 0),
     clear: () => storeApi.clearRegisterLink()
   },
@@ -44,7 +44,7 @@ const CATEGORIES: Category[] = [
     id: 'kq',
     name: '考勤凭证',
     desc: '打卡考勤的登录态与记住的账号密码',
-    color: '#6aa6d8',
+    color: 'var(--jm-cat-3)',
     count: async () => {
       const auth = await api.storeGet('kq_auth')
       const cred = await api.storeGet('kq_cred')
@@ -56,7 +56,7 @@ const CATEGORIES: Category[] = [
     id: 'course',
     name: '课程数据',
     desc: '绑定的班级、课表缓存与手动加课',
-    color: '#a3c8ec',
+    color: 'var(--jm-cat-4)',
     count: async () => {
       const keys = ['course_selection', 'course_auth', 'course_cache', 'course_manual'] as const
       const values = await Promise.all(keys.map((k) => api.storeGet(k)))
@@ -99,12 +99,14 @@ function Donut({ counts }: { counts: Record<string, number> }) {
                 cy="95"
                 r={r}
                 fill="none"
-                stroke={s.cat.color}
                 strokeWidth="16"
                 strokeDasharray={`${s.frac * c} ${c * (1 - s.frac) + 1}`}
                 strokeDashoffset={-s.start * c}
                 transform="rotate(-90 95 95)"
-                style={{ transition: 'stroke-dasharray .4s ease, stroke-dashoffset .4s ease' }}
+                style={{
+                  stroke: s.cat.color,
+                  transition: 'stroke-dasharray .4s ease, stroke-dashoffset .4s ease'
+                }}
               />
             )
         )}

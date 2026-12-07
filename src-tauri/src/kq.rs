@@ -164,16 +164,85 @@ fn today_str() -> String {
     chrono::Local::now().format("%Y-%m-%d").to_string()
 }
 
-/// 今天的签到记录
-pub async fn today(auth: &KqAuth) -> Result<Vec<KqRecord>, String> {
+/// 一条签到记录（接口原始字段 → 前端结构）
+fn parse_record(r: &Value) -> KqRecord {
+    // 小程序展示的是 time_part（如「夜晚归寝」「9-10节课」「自由签到」），
+    // 而非 title（恒为「自由签到」）；缺失时回退 title
+    let title = r
+        .get("time_part")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .or_else(|| r.get("title").and_then(Value::as_str))
+        .unwrap_or("")
+        .into();
+    KqRecord {
+        time: r
+            .get("signintime")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .into(),
+        title,
+        type_name: r
+            .get("signtypename")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .into(),
+        position: r
+            .get("position")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .into(),
+        status: r
+            .get("status")
+            .map(|s| match s {
+                Value::String(x) => x.clone(),
+                other => other.to_string(),
+            })
+            .unwrap_or_default(),
+    }
+}
+
+/// 签到记录分页结果（totalCount 接口给的是字符串，这里统一成数字）
+#[derive(Debug, Clone, Serialize)]
+pub struct KqRecordPage {
+    pub records: Vec<KqRecord>,
+    pub page: u32,
+    #[serde(rename = "pageSize")]
+    pub page_size: u32,
+    pub total: u32,
+    #[serde(rename = "totalPages")]
+    pub total_pages: u32,
+}
+
+fn info_num(info: &Value, key: &str) -> u32 {
+    info.get(key)
+        .and_then(Value::as_i64)
+        .or_else(|| {
+            info.get(key)
+                .and_then(Value::as_str)
+                .and_then(|s| s.trim().parse::<i64>().ok())
+        })
+        .unwrap_or(0)
+        .max(0) as u32
+}
+
+/// 签到记录（任意时间范围，服务端分页；「查看完整打卡记录」用）
+pub async fn records(
+    auth: &KqAuth,
+    begin: &str,
+    end: &str,
+    page: u32,
+    page_size: u32,
+) -> Result<KqRecordPage, String> {
     expect_token(auth)?;
-    let day = today_str();
+    let page_no = page.max(1);
+    let size = page_size.clamp(1, 100);
     let mut form = base_form();
     form.push(("token", auth.token.clone()));
-    form.push(("begintime", day.clone()));
-    form.push(("endtime", day));
-    form.push(("page", "1".into()));
-    form.push(("pageSize", "20".into()));
+    form.push(("begintime", begin.to_string()));
+    form.push(("endtime", end.to_string()));
+    form.push(("page", page_no.to_string()));
+    form.push(("pageSize", size.to_string()));
     let body = post_kq("/core/Signin/getFreeSignAjax", form).await?;
     if body.get("status").and_then(Value::as_i64) != Some(0) {
         return Err(body
@@ -182,43 +251,42 @@ pub async fn today(auth: &KqAuth) -> Result<Vec<KqRecord>, String> {
             .unwrap_or("查询失败")
             .to_string());
     }
-    let list = body
+    let data = body.get("data").cloned().unwrap_or(Value::Null);
+    let list = data
         .get("data")
-        .and_then(|d| d.get("data"))
         .and_then(Value::as_array)
         .cloned()
         .unwrap_or_default();
-    Ok(list
-        .iter()
-        .map(|r| {
-            // 小程序展示的是 time_part（如「夜晚归寝」「9-10节课」「自由签到」），
-            // 而非 title（恒为「自由签到」）；缺失时回退 title
-            let title = r
-                .get("time_part")
-                .and_then(Value::as_str)
-                .filter(|s| !s.is_empty())
-                .or_else(|| r.get("title").and_then(Value::as_str))
-                .unwrap_or("")
-                .into();
-            KqRecord {
-                time: r.get("signintime").and_then(Value::as_str).unwrap_or("").into(),
-                title,
-                type_name: r
-                    .get("signtypename")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-                    .into(),
-                position: r.get("position").and_then(Value::as_str).unwrap_or("").into(),
-                status: r
-                    .get("status")
-                    .map(|s| match s {
-                        Value::String(x) => x.clone(),
-                        other => other.to_string(),
-                    })
-                    .unwrap_or_default(),
+    let info = data.get("pageInfo").cloned().unwrap_or(Value::Null);
+    let total = info_num(&info, "totalCount");
+    Ok(KqRecordPage {
+        records: list.iter().map(parse_record).collect(),
+        page: match info_num(&info, "page") {
+            0 => page_no,
+            p => p,
+        },
+        page_size: match info_num(&info, "pageSize") {
+            0 => size,
+            s => s,
+        },
+        total,
+        total_pages: match info_num(&info, "totalPage") {
+            0 => {
+                if total == 0 {
+                    0
+                } else {
+                    total.div_ceil(size)
+                }
             }
-        })
-        .collect())
+            p => p,
+        },
+    })
+}
+
+/// 今天的签到记录
+pub async fn today(auth: &KqAuth) -> Result<Vec<KqRecord>, String> {
+    let day = today_str();
+    Ok(records(auth, &day, &day, 1, 20).await?.records)
 }
 
 /// 当前教学周（课程表页使用）

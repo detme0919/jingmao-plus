@@ -2,6 +2,7 @@ import type {
   CourseTable,
   KqProfile,
   KqRecord,
+  KqRecordPage,
   LeaveConfig,
   LeavePage,
   LeaveRecord,
@@ -89,6 +90,22 @@ function mockInvoke<T>(cmd: Cmd, args?: Args): Promise<T> {
           return resolve({ idnum: '0000', name: '预览同学', className: '26网络3班', academy: '信息学院' } as T)
         case 'kq_today':
           return resolve([{ time: '08:05:33', title: '晨间签到', position: '113.62,34.74', status: '0' }] as T)
+        case 'kq_records': {
+          const page = Number(args?.page ?? 1)
+          const pageSize = Number(args?.pageSize ?? 30)
+          const rows = [
+            { time: `${day} 18:18:19`, title: '自由签到', typeName: '定位点签到', position: '在校(精准定位)', status: '2' },
+            { time: `${day} 14:39:59`, title: '5-6节上课', typeName: '定位点签到', position: '教学楼(精准定位)', status: '2' },
+            { time: `${day} 07:52:09`, title: '1-2节上课', typeName: '定位点签到', position: '教学楼(精准定位)', status: '2' }
+          ]
+          return resolve({
+            records: page === 1 ? rows : [],
+            page,
+            pageSize,
+            total: rows.length,
+            totalPages: 1
+          } as T)
+        }
         case 'kq_saved_cred':
           return resolve({ remember: false, username: null } as T)
         case 'leave_list':
@@ -164,6 +181,8 @@ export const api = {
     call<{ name: string; className: string; academy: string; hasIdnum: boolean }>('kq_login', { username, password, remember }),
   kqProfile: () => call<KqProfile>('kq_profile'),
   kqToday: () => call<KqRecord[]>('kq_today'),
+  kqRecords: (begin: string, end: string, page = 1, pageSize = 30) =>
+    call<KqRecordPage>('kq_records', { begin, end, page, pageSize }),
   kqCurrentWeek: () => call<{ week: number; total: number; ok: boolean }>('kq_current_week'),
   kqLogout: () => call<void>('kq_logout'),
   kqSavedCred: () => call<{ remember: boolean; username: string | null }>('kq_saved_cred'),

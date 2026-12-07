@@ -248,8 +248,8 @@ export default function WeekGrid({
                           style={{
                             color: palette.color,
                             height,
-                            // 不透明底色：半透明色叠白，避免午休/晚休分隔带透出
-                            background: `linear-gradient(0deg, ${palette.background}, ${palette.background}) #ffffff`
+                            // 不透明底色：半透明色叠在卡片色上，避免午休/晚休分隔带透出
+                            background: `linear-gradient(0deg, ${palette.background}, ${palette.background}) var(--jm-card)`
                           }}
                           onClick={() => onCourseTap(c)}
                         >

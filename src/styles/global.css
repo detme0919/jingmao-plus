@@ -18,6 +18,32 @@
 
   --jm-shadow-card: 0 1px 2px rgba(16, 20, 30, 0.04), 0 8px 24px rgba(16, 20, 30, 0.05);
   --jm-tabbar-height: 52px;
+
+  /* 课程色板（6 槽）：背景 / 描边 / 文字，浅深两套由 data-scheme 切换 */
+  --jm-c1-bg: rgba(79, 70, 229, 0.1);
+  --jm-c1-bd: rgba(79, 70, 229, 0.45);
+  --jm-c1-tx: #4338ca;
+  --jm-c2-bg: rgba(13, 148, 136, 0.1);
+  --jm-c2-bd: rgba(13, 148, 136, 0.45);
+  --jm-c2-tx: #0f766e;
+  --jm-c3-bg: rgba(124, 58, 237, 0.1);
+  --jm-c3-bd: rgba(124, 58, 237, 0.45);
+  --jm-c3-tx: #6d28d9;
+  --jm-c4-bg: rgba(234, 88, 12, 0.12);
+  --jm-c4-bd: rgba(234, 88, 12, 0.5);
+  --jm-c4-tx: #c2410c;
+  --jm-c5-bg: rgba(225, 29, 72, 0.1);
+  --jm-c5-bd: rgba(225, 29, 72, 0.42);
+  --jm-c5-tx: #be123c;
+  --jm-c6-bg: rgba(2, 132, 199, 0.1);
+  --jm-c6-bd: rgba(2, 132, 199, 0.45);
+  --jm-c6-tx: #075e94;
+
+  /* 数据分类圆环配色 */
+  --jm-cat-1: #005dac;
+  --jm-cat-2: #2f7cc4;
+  --jm-cat-3: #6aa6d8;
+  --jm-cat-4: #a3c8ec;
 }
 
 
@@ -26,6 +52,72 @@
   --jm-brand-strong: #004c91;
   --jm-brand-soft: rgba(0, 93, 172, 0.08);
   --jm-brand-tint: rgba(0, 93, 172, 0.14);
+}
+
+/* 深色模式：同一套 token 换值，所有组件自动跟随 */
+:root[data-scheme='dark'] {
+  color-scheme: dark;
+
+  --jm-bg: #0f1216;
+  --jm-card: #181b21;
+  --jm-ink: #e8ecf2;
+  --jm-ink-2: #9aa4b2;
+  --jm-ink-3: #6c7684;
+  --jm-line: #262b34;
+  --jm-danger: #ff6369;
+  --jm-ok: #3dd68c;
+
+  --jm-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 22px rgba(0, 0, 0, 0.32);
+
+  /* 深色底上品牌色需要提亮，半透明叠色也需要更高的透明度才看得见 */
+  --jm-brand: #4c9bf0;
+  --jm-brand-strong: #2b7fd8;
+  --jm-brand-soft: rgba(76, 155, 240, 0.16);
+  --jm-brand-tint: rgba(76, 155, 240, 0.28);
+
+  /* 课程色板：深色底改用高亮文字 + 20% 叠色 */
+  --jm-c1-bg: rgba(129, 140, 248, 0.2);
+  --jm-c1-bd: rgba(129, 140, 248, 0.55);
+  --jm-c1-tx: #a5b4fc;
+  --jm-c2-bg: rgba(45, 212, 191, 0.18);
+  --jm-c2-bd: rgba(45, 212, 191, 0.5);
+  --jm-c2-tx: #5eead4;
+  --jm-c3-bg: rgba(167, 139, 250, 0.2);
+  --jm-c3-bd: rgba(167, 139, 250, 0.55);
+  --jm-c3-tx: #c4b5fd;
+  --jm-c4-bg: rgba(251, 146, 60, 0.18);
+  --jm-c4-bd: rgba(251, 146, 60, 0.5);
+  --jm-c4-tx: #fdba74;
+  --jm-c5-bg: rgba(251, 113, 133, 0.18);
+  --jm-c5-bd: rgba(251, 113, 133, 0.5);
+  --jm-c5-tx: #fda4af;
+  --jm-c6-bg: rgba(56, 189, 248, 0.18);
+  --jm-c6-bd: rgba(56, 189, 248, 0.5);
+  --jm-c6-tx: #7dd3fc;
+
+  --jm-cat-1: #2f7cc4;
+  --jm-cat-2: #4c9bf0;
+  --jm-cat-3: #7db8f0;
+  --jm-cat-4: #a9d2f5;
+
+  /* antd-mobile 在深色下会切到自带的深色变量集（html[data-prefers-color-scheme]），
+     这里用更高优先级把它拉回本项目 token，避免两套蓝色并存 */
+  --adm-color-primary: var(--jm-brand);
+  --adm-color-text: var(--jm-ink);
+  --adm-color-text-secondary: var(--jm-ink-2);
+  --adm-color-weak: var(--jm-ink-3);
+  --adm-color-light: var(--jm-ink-2);
+  --adm-color-border: var(--jm-line);
+  --adm-border-color: var(--jm-line);
+  --adm-color-background: var(--jm-bg);
+  --adm-color-success: var(--jm-ok);
+  --adm-color-danger: var(--jm-danger);
+  --adm-color-warning: #f0b429;
+  --adm-color-box: #1e222b;
+  --adm-color-fill-content: #1e222b;
+  --adm-color-wathet: rgba(76, 155, 240, 0.18);
+  --adm-list-background: var(--jm-card);
+  --adm-list-header-color: var(--jm-ink-3);
 }
 
 /* antd-mobile 主题接入：组件全面接管 UI 后统一继承应用 tokens */
@@ -193,7 +285,26 @@ body {
   justify-content: center;
 }
 
-/* 悬浮底栏内的 TabBar：透明融入玻璃，整体垂直居中 */
+/* 深色下高光收敛，避免玻璃底栏发白 */
+:root[data-scheme='dark'] .lg-specular {
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.14),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.05),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.1) 0%,
+    rgba(255, 255, 255, 0.02) 32%,
+    rgba(255, 255, 255, 0.01) 66%,
+    rgba(255, 255, 255, 0.07) 100%
+  );
+}
+
+:root[data-scheme='dark'] .lg-bar {
+  filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.5));
+}
+
+/* 悬浮底栏内的 TabBar：透明融入玻璃，图标+文字整体垂直居中 */
 .lg-content .adm-tab-bar {
   flex: 1;
   width: 100%;
@@ -201,12 +312,34 @@ body {
   background: transparent;
   border-top: none;
   padding: 0 10px;
+  display: flex;
+  align-items: stretch;
+}
+
+/* antd 的 min-height:48px 会让内容贴在玻璃上沿，这里改为撑满 + 居中 */
+.lg-content .adm-tab-bar-wrap {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  align-items: center;
 }
 
 .lg-content .adm-tab-bar-item {
+  height: 100%;
   padding: 0;
   justify-content: center;
-  transform: translateY(2.5px);
+}
+
+.lg-content .adm-tab-bar-item-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+}
+
+.lg-content .adm-tab-bar-item-title {
+  line-height: 16px;
+  margin-top: 3px;
 }
 
 /* 子页面无 TabBar 底部留白 */
@@ -226,6 +359,41 @@ body {
 
 /* 通用卡片列表组 */
 
+/* 列表项前缀图标底板（替代 emoji）：柔和品牌色圆角方块 */
+.jm-icon-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  background: var(--jm-brand-soft);
+  color: var(--jm-brand);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jm-brand) 10%, transparent);
+}
+
+.jm-icon-tile[data-tone='muted'] {
+  background: var(--jm-bg);
+  color: var(--jm-ink-2);
+  box-shadow: inset 0 0 0 1px var(--jm-line);
+}
+
+/* 空状态大图标 */
+.jm-empty-icon {
+  width: 68px;
+  height: 68px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 22px;
+  background: var(--jm-brand-soft);
+  color: var(--jm-brand);
+}
+
+.jm-empty-icon--muted {
+  background: var(--jm-bg);
+  color: var(--jm-ink-3);
+}
+
 /* 个人资料卡 */
 
 .jm-avatar {
@@ -237,6 +405,71 @@ body {
 }
 
 /* 主题色选择 */
+
+/* 设置页：主题切换（跟随系统 / 浅色 / 深色） */
+.jm-theme-card {
+  padding: 16px;
+}
+
+.jm-theme-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.jm-theme-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.jm-theme-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--jm-ink);
+}
+
+.jm-theme-desc {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--jm-ink-3);
+}
+
+.jm-theme-selector {
+  margin-top: 14px;
+  --padding: 11px 6px;
+  --border-radius: 12px;
+  --gap: 8px;
+  --color: var(--jm-bg);
+  --checked-color: var(--jm-brand-soft);
+  --text-color: var(--jm-ink-2);
+  --checked-text-color: var(--jm-brand);
+  --border: 1px solid var(--jm-line);
+  --checked-border: 1px solid var(--jm-brand);
+}
+
+.jm-theme-selector .adm-selector-item {
+  font-size: 14px;
+  font-weight: 500;
+  transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+}
+
+/* 选项内容：SVG 图标 + 文字，颜色随选中态继承 */
+.jm-theme-opt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  line-height: 1.2;
+}
+
+.jm-theme-opt svg {
+  opacity: 0.85;
+  transition: opacity 0.18s ease;
+}
+
+.jm-theme-selector .adm-selector-item-active .jm-theme-opt svg {
+  opacity: 1;
+}
 
 /* 表单 */
 .jm-field-label {
