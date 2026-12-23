@@ -17,20 +17,20 @@ pub struct Store {
 
 /// 允许写入的键（防止任意键写入）
 const KNOWN_KEYS: &[&str] = &[
-    "login_token",     // 统一认证 token {token, expire, url, savedAt}
-    "cas_cred",       // 统一认证账号密码（用户明确选择记住后保存）
+    "login_token", // 统一认证 token {token, expire, url, savedAt}
+    "cas_cred",    // 统一认证账号密码（用户明确选择记住后保存）
     "remember_unified",
-    "register_link",   // 登记链接 {url, token, expire, savedAt}
-    "register_mode",   // 'login' | 'link'
-    "person",          // 个人信息缓存
-    "kq_auth",         // 考勤 token
-    "kq_cred",         // 考勤账号密码（可选记住）
-    "kq_openid",       // 稳定生成的 openid
-    "kq_last_pos",     // 上次成功的打卡位置缓存 {pos, ts}
-    "course_selection",// 绑定的班级
-    "course_auth",     // 课程链接（兜底）
-    "course_cache",    // 课表缓存
-    "course_manual",   // 手动课程
+    "register_link",    // 登记链接 {url, token, expire, savedAt}
+    "register_mode",    // 'login' | 'link'
+    "person",           // 个人信息缓存
+    "kq_auth",          // 考勤 token
+    "kq_cred",          // 考勤账号密码（可选记住）
+    "kq_openid",        // 稳定生成的 openid
+    "kq_last_pos",      // 上次成功的打卡位置缓存 {pos, ts}
+    "course_selection", // 绑定的班级
+    "course_auth",      // 课程链接（兜底）
+    "course_cache",     // 课表缓存
+    "course_manual",    // 手动课程
     "course_last_refresh",
 ];
 
@@ -50,8 +50,9 @@ impl Store {
         fs::create_dir_all(dir).map_err(|e| format!("创建数据目录失败：{e}"))?;
         let file = dir.join(STORE_FILE);
         let mut data = match fs::read_to_string(&file) {
-            Ok(text) => serde_json::from_str::<serde_json::Map<String, Value>>(&text)
-                .unwrap_or_default(),
+            Ok(text) => {
+                serde_json::from_str::<serde_json::Map<String, Value>>(&text).unwrap_or_default()
+            }
             Err(_) => serde_json::Map::new(),
         };
         let migrated = migrate_legacy_credentials(&mut data);
@@ -112,7 +113,9 @@ pub fn generate_openid() -> String {
         out.push(CHARS[(s % 36) as usize] as char);
         s /= 36;
         if s == 0 {
-            s = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            s = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
         }
     }
     out
@@ -154,10 +157,7 @@ mod tests {
         store
             .set("login_token", serde_json::json!({"token": "abc"}))
             .unwrap();
-        assert_eq!(
-            store.get("login_token").unwrap().unwrap()["token"],
-            "abc"
-        );
+        assert_eq!(store.get("login_token").unwrap().unwrap()["token"], "abc");
         assert!(store.set("evil_key", serde_json::json!(1)).is_err());
         store.clear_all().unwrap();
         assert!(store.get("login_token").unwrap().is_none());

@@ -18,8 +18,12 @@ pub fn client() -> reqwest::Client {
 
 /// 剥离 HTML 标签并解码基本实体，压缩空白（对应 textOf()）
 pub fn text_of(html: &str) -> String {
-    let with_breaks = Regex::new(r"(?i)<br\s*/?>").unwrap().replace_all(html, "\n");
-    let no_tags = Regex::new(r"<[^>]+>").unwrap().replace_all(&with_breaks, " ");
+    let with_breaks = Regex::new(r"(?i)<br\s*/?>")
+        .unwrap()
+        .replace_all(html, "\n");
+    let no_tags = Regex::new(r"<[^>]+>")
+        .unwrap()
+        .replace_all(&with_breaks, " ");
     let decoded = no_tags
         .replace("&nbsp;", " ")
         .replace("&amp;", "&")
@@ -105,7 +109,10 @@ mod tests {
             <input type="hidden" name="__VIEWSTATEGENERATOR" value="C2EE9ABB" />
             <input type="hidden" name="__EVENTVALIDATION" value="&quot;e1&quot;" />"#;
         assert_eq!(hidden_field(html, "__VIEWSTATE").unwrap(), "abc/def+");
-        assert_eq!(hidden_field(html, "__VIEWSTATEGENERATOR").unwrap(), "C2EE9ABB");
+        assert_eq!(
+            hidden_field(html, "__VIEWSTATEGENERATOR").unwrap(),
+            "C2EE9ABB"
+        );
         assert_eq!(hidden_field(html, "__EVENTVALIDATION").unwrap(), "\"e1\"");
     }
 
@@ -119,5 +126,5 @@ mod tests {
         assert_eq!(opts[0], ("".into(), "--请选择--".into()));
         assert_eq!(opts[1], ("01".into(), "信息学院".into()));
         assert_eq!(opts[2], ("02".into(), "会计学院".into()));
-            }
+    }
 }

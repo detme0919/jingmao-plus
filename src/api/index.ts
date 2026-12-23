@@ -112,7 +112,7 @@ function mockInvoke<T>(cmd: Cmd, args?: Args): Promise<T> {
         case 'leave_detail':
           return resolve({ id: args?.id, beginTime: `${day} 08:30:00`, endTime: `${day} 18:00:00`, reason: '外出办事', destination: '市区', trafficWay: '1', status: '3' } as T)
         case 'person_detail':
-          return resolve({ name: '预览同学', idnum: '0000', academy: '信息学院', specialty: '网络技术', className: '26网络3班', avatar: '' } as T)
+          return resolve({ name: '预览同学', idnum: '0000', academy: '信息学院', specialty: '网络技术', className: '26网络3班', avatar: '', savedAt: Date.now() } as T)
         case 'clipboard_detect_register_link':
           return resolve({ ok: false } as T)
         case 'qj_records':
@@ -246,7 +246,7 @@ export const api = {
   officialUrl: (target: 'kq' | 'leave' | 'qj') => call<string>('official_url', { target }),
 
   // 个人信息与登录
-  personDetail: () => call<Person>('person_detail'),
+  personDetail: () => call<Person & { savedAt: number }>('person_detail'),
   casOpenLogin: (force = false) => call<TokenRecord>('cas_open_login', { force }),
   clipboardDetectRegisterLink: () => call<RegisterLink>('clipboard_detect_register_link')
 }

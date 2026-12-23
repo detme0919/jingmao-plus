@@ -3,7 +3,7 @@ name = "jingmao-plus"
 version = "1.0.4-fix9"
 description = "经贸+ · 校园工具箱（河南经贸职业学院）"
 authors = ["detme0919"]
-edition = "2021"
+edition = "2024"
 
 [lib]
 name = "jingmao_plus_lib"

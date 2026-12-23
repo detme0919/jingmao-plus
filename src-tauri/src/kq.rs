@@ -150,13 +150,21 @@ pub async fn profile(auth: &KqAuth) -> Result<KqProfile, String> {
         .ok_or("个人信息为空")?;
     Ok(KqProfile {
         idnum: d.get("idnum").and_then(Value::as_str).unwrap_or("").into(),
-        name: d.get("username").and_then(Value::as_str).unwrap_or("").into(),
+        name: d
+            .get("username")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .into(),
         class_name: d
             .get("classnameStr")
             .and_then(Value::as_str)
             .unwrap_or("")
             .into(),
-        academy: d.get("academy").and_then(Value::as_str).unwrap_or("").into(),
+        academy: d
+            .get("academy")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .into(),
     })
 }
 
@@ -200,14 +208,22 @@ pub async fn today(auth: &KqAuth) -> Result<Vec<KqRecord>, String> {
                 .unwrap_or("")
                 .into();
             KqRecord {
-                time: r.get("signintime").and_then(Value::as_str).unwrap_or("").into(),
+                time: r
+                    .get("signintime")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .into(),
                 title,
                 type_name: r
                     .get("signtypename")
                     .and_then(Value::as_str)
                     .unwrap_or("")
                     .into(),
-                position: r.get("position").and_then(Value::as_str).unwrap_or("").into(),
+                position: r
+                    .get("position")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .into(),
                 status: r
                     .get("status")
                     .map(|s| match s {
@@ -230,20 +246,28 @@ pub async fn current_week(auth: &KqAuth) -> Result<(u32, u32), String> {
     }
     let data = body.get("data").cloned().unwrap_or(Value::Null);
     // 学校接口 week 可能是数字也可能是字符串（实测返回 "09"），做兼容解析
-  let week_num = |key: &str| -> i64 {
-    let v = data.get(key);
-    v.and_then(Value::as_i64)
-      .or_else(|| v.and_then(Value::as_str).and_then(|x| x.trim().parse::<i64>().ok()))
-      .unwrap_or(0)
-  };
-  let week = week_num("week").max(0) as u32;
-  let total = week_num("weeknum").max(20) as u32;
+    let week_num = |key: &str| -> i64 {
+        let v = data.get(key);
+        v.and_then(Value::as_i64)
+            .or_else(|| {
+                v.and_then(Value::as_str)
+                    .and_then(|x| x.trim().parse::<i64>().ok())
+            })
+            .unwrap_or(0)
+    };
+    let week = week_num("week").max(0) as u32;
+    let total = week_num("weeknum").max(20) as u32;
     Ok((week, total))
 }
 
 /// 打卡。position 为 GCJ-02 "经度,纬度"（由 geo 模块提供）。
 /// 注意：只在用户明确点击打卡时调用，测试中禁止触发。
-pub async fn punch(auth: &KqAuth, idnum: &str, position: &str, ibeaconstr: &str) -> Result<String, String> {
+pub async fn punch(
+    auth: &KqAuth,
+    idnum: &str,
+    position: &str,
+    ibeaconstr: &str,
+) -> Result<String, String> {
     expect_token(auth)?;
     let mut form = base_form();
     form.push(("token", auth.token.clone()));

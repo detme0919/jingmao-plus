@@ -16,6 +16,10 @@ export default function CourseBindPage() {
   const [loading, setLoading] = useState(false)
   const [loadingCls, setLoadingCls] = useState(false)
 
+  // 下标可能因列表刷新而失效，取值时统一兜底
+  const selectedCollege = collegeIdx !== null ? colleges[collegeIdx] : undefined
+  const selectedClass = classIdx !== null ? classes[classIdx] : undefined
+
   useEffect(() => {
     let alive = true
     setLoading(true)
@@ -36,12 +40,14 @@ export default function CourseBindPage() {
   const pickCollege = async (value: string[] | null) => {
     if (!value) return
     const idx = colleges.findIndex((c) => c.value === value[0])
+    const college = colleges[idx]
+    if (!college) return
     setCollegeIdx(idx)
     setClassIdx(null)
     setClasses([])
     setLoadingCls(true)
     try {
-      setClasses(await api.courseClasses(colleges[idx].value))
+      setClasses(await api.courseClasses(college.value))
     } catch (e) {
       Toast.show({ content: String(e) })
     } finally {
@@ -50,12 +56,12 @@ export default function CourseBindPage() {
   }
 
   const submit = async () => {
-    if (collegeIdx === null || classIdx === null) return
+    if (!selectedCollege || !selectedClass) return
     const sel: CourseSelection = {
-      collegeValue: colleges[collegeIdx].value,
-      collegeName: colleges[collegeIdx].label,
-      classValue: classes[classIdx].value,
-      className: classes[classIdx].label,
+      collegeValue: selectedCollege.value,
+      collegeName: selectedCollege.label,
+      classValue: selectedClass.value,
+      className: selectedClass.label,
       savedAt: Date.now()
     }
     await storeApi.setCourseSelection(sel)
@@ -72,7 +78,7 @@ export default function CourseBindPage() {
         <Picker
           columns={[colleges.map((c) => ({ label: c.label, value: c.value }))]}
           onConfirm={(val) => pickCollege(val.map(String))}
-          value={collegeIdx !== null ? [colleges[collegeIdx].value] : undefined}
+          value={selectedCollege ? [selectedCollege.value] : undefined}
         >
           {(items, actions) => (
             <div
@@ -90,7 +96,7 @@ export default function CourseBindPage() {
         <Picker
           columns={[classes.map((c) => ({ label: c.label, value: c.value }))]}
           onConfirm={(val) => setClassIdx(classes.findIndex((c) => c.value === String(val[0])))}
-          value={classIdx !== null ? [classes[classIdx].value] : undefined}
+          value={selectedClass ? [selectedClass.value] : undefined}
         >
           {(items, actions) => (
             <div

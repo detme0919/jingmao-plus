@@ -31,7 +31,10 @@ pub async fn detail(token: &str) -> Result<Person, String> {
         .send()
         .await
         .map_err(|e| format!("网络请求失败：{e}"))?;
-    let body: Value = resp.json().await.map_err(|e| format!("响应解析失败：{e}"))?;
+    let body: Value = resp
+        .json()
+        .await
+        .map_err(|e| format!("响应解析失败：{e}"))?;
     if body.get("status").and_then(Value::as_i64) != Some(0) {
         return Err(body
             .get("errmsg")
@@ -41,9 +44,17 @@ pub async fn detail(token: &str) -> Result<Person, String> {
     }
     let d = body.get("data").cloned().unwrap_or(Value::Null);
     Ok(Person {
-        name: d.get("username").and_then(Value::as_str).unwrap_or("").into(),
+        name: d
+            .get("username")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .into(),
         idnum: d.get("idnum").and_then(Value::as_str).unwrap_or("").into(),
-        academy: d.get("academy").and_then(Value::as_str).unwrap_or("").into(),
+        academy: d
+            .get("academy")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .into(),
         specialty: d
             .get("specialty")
             .and_then(Value::as_str)

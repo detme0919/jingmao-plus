@@ -1,6 +1,6 @@
 /** 与 Rust store 键对应的类型化访问（语义沿用旧版 jm_* 键） */
 import { api } from '@/api'
-import type { CourseTable, ManualCourse, Person, TokenRecord } from '@/types'
+import type { CourseTable, ManualCourse, PersonCache, TokenRecord } from '@/types'
 
 export type { ManualCourse }
 
@@ -34,8 +34,8 @@ export const storeApi = {
   setRegisterLink: (v: TokenRecord) => api.storeSet(KEYS.registerLink, v),
   clearRegisterLink: () => api.storeSet(KEYS.registerLink, null),
   setRegisterMode: (m: 'login' | 'link') => api.storeSet(KEYS.registerMode, m),
-  getPerson: () => api.storeGet<Person>(KEYS.person),
-  setPerson: (v: Person | null) => api.storeSet(KEYS.person, v),
+  getPerson: () => api.storeGet<PersonCache>(KEYS.person),
+  setPerson: (v: PersonCache | null) => api.storeSet(KEYS.person, v),
   getCourseSelection: () => api.storeGet<CourseSelection>(KEYS.courseSelection),
   setCourseSelection: (v: CourseSelection) => api.storeSet(KEYS.courseSelection, v),
   clearCourseSelection: () => api.storeSet(KEYS.courseSelection, null),

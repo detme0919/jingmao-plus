@@ -243,7 +243,7 @@ export default function DayView({ table, className, realWeek, selected, onSelect
                 {d.getDate()}
                 {n > 0 ? <sup>{n}</sup> : null}
               </div>
-              <div className="dv-strip-week">{isT ? '今天' : WEEKDAY[d.getDay()].replace('周', '')}</div>
+              <div className="dv-strip-week">{isT ? '今天' : (WEEKDAY[d.getDay()] ?? '').replace('周', '')}</div>
             </div>
           )
         })}

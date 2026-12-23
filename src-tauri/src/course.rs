@@ -51,16 +51,18 @@ pub async fn fetch_classes(college_value: &str) -> Result<Vec<OptionItem>, Strin
     let posted = http_text(
         "POST",
         COURSE_PAGE,
-        Some(vec![
-            ("__EVENTTARGET", "ddl_yx".to_string()),
-            ("__EVENTARGUMENT", String::new()),
-            ("ddl_yx", college_value.to_string()),
-            ("ddl_bj", String::new()),
-            ("hd_wxid", String::new()),
-        ]
-        .into_iter()
-        .chain(fields)
-        .collect()),
+        Some(
+            vec![
+                ("__EVENTTARGET", "ddl_yx".to_string()),
+                ("__EVENTARGUMENT", String::new()),
+                ("ddl_yx", college_value.to_string()),
+                ("ddl_bj", String::new()),
+                ("hd_wxid", String::new()),
+            ]
+            .into_iter()
+            .chain(fields)
+            .collect(),
+        ),
     )
     .await?;
     let block = select_block(&posted, "ddl_bj").ok_or("页面结构变化：未找到班级列表")?;
@@ -82,16 +84,18 @@ pub async fn query_table(
     let with_classes = http_text(
         "POST",
         COURSE_PAGE,
-        Some(vec![
-            ("__EVENTTARGET", "ddl_yx".to_string()),
-            ("__EVENTARGUMENT", String::new()),
-            ("ddl_yx", college_value.to_string()),
-            ("ddl_bj", String::new()),
-            ("hd_wxid", String::new()),
-        ]
-        .into_iter()
-        .chain(fields.clone())
-        .collect()),
+        Some(
+            vec![
+                ("__EVENTTARGET", "ddl_yx".to_string()),
+                ("__EVENTARGUMENT", String::new()),
+                ("ddl_yx", college_value.to_string()),
+                ("ddl_bj", String::new()),
+                ("hd_wxid", String::new()),
+            ]
+            .into_iter()
+            .chain(fields.clone())
+            .collect(),
+        ),
     )
     .await?;
     let fields2 = postback_fields(&with_classes);
@@ -99,17 +103,19 @@ pub async fn query_table(
     let table_html = http_text(
         "POST",
         COURSE_PAGE,
-        Some(vec![
-            ("__EVENTTARGET", String::new()),
-            ("__EVENTARGUMENT", String::new()),
-            ("ddl_yx", college_value.to_string()),
-            ("ddl_bj", class_value.to_string()),
-            ("hd_wxid", String::new()),
-            ("bt_cx", "查 询".to_string()),
-        ]
-        .into_iter()
-        .chain(fields2)
-        .collect()),
+        Some(
+            vec![
+                ("__EVENTTARGET", String::new()),
+                ("__EVENTARGUMENT", String::new()),
+                ("ddl_yx", college_value.to_string()),
+                ("ddl_bj", class_value.to_string()),
+                ("hd_wxid", String::new()),
+                ("bt_cx", "查 询".to_string()),
+            ]
+            .into_iter()
+            .chain(fields2)
+            .collect(),
+        ),
     )
     .await?;
 
@@ -133,7 +139,10 @@ pub async fn fetch_by_link(url: &str) -> Result<crate::course_parse::CourseTable
 /// WebForms 隐藏字段（每次回传使用上一次响应中的值）
 fn postback_fields(html: &str) -> Vec<(&'static str, String)> {
     vec![
-        ("__VIEWSTATE", hidden_field(html, "__VIEWSTATE").unwrap_or_default()),
+        (
+            "__VIEWSTATE",
+            hidden_field(html, "__VIEWSTATE").unwrap_or_default(),
+        ),
         (
             "__VIEWSTATEGENERATOR",
             hidden_field(html, "__VIEWSTATEGENERATOR").unwrap_or_default(),

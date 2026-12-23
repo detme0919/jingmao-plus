@@ -1,10 +1,10 @@
 //! 前端 invoke 命令层：参数校验、存储读写、错误字符串
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use tauri::{AppHandle, Manager, State};
 
 use crate::kq::KqAuth;
-use crate::store::{generate_openid, Store};
+use crate::store::{Store, generate_openid};
 
 // ---------- 应用信息 ----------
 
@@ -52,19 +52,23 @@ pub async fn auth_logout(store: State<'_, Store>) -> Result<(), String> {
 #[tauri::command]
 pub async fn course_fetch_colleges() -> Result<Value, String> {
     let items = crate::course::fetch_colleges().await?;
-    Ok(json!(items
-        .iter()
-        .map(|i| json!({"value": i.value, "label": i.label}))
-        .collect::<Vec<_>>()))
+    Ok(json!(
+        items
+            .iter()
+            .map(|i| json!({"value": i.value, "label": i.label}))
+            .collect::<Vec<_>>()
+    ))
 }
 
 #[tauri::command]
 pub async fn course_fetch_classes(college_value: String) -> Result<Value, String> {
     let items = crate::course::fetch_classes(&college_value).await?;
-    Ok(json!(items
-        .iter()
-        .map(|i| json!({"value": i.value, "label": i.label}))
-        .collect::<Vec<_>>()))
+    Ok(json!(
+        items
+            .iter()
+            .map(|i| json!({"value": i.value, "label": i.label}))
+            .collect::<Vec<_>>()
+    ))
 }
 
 #[tauri::command]
@@ -135,9 +139,7 @@ pub async fn kq_login(
 
     let result = crate::kq::login(username.trim(), &password, &openid).await?;
     let now = now_ms();
-    let expires_at = result
-        .expires_at
-        .unwrap_or(now + 24 * 3600 * 1000);
+    let expires_at = result.expires_at.unwrap_or(now + 24 * 3600 * 1000);
     store.set(
         "kq_auth",
         json!({"token": result.token, "savedAt": now, "expiresAt": expires_at}),
@@ -154,14 +156,14 @@ pub async fn kq_login(
 
     // 立即拉取个人信息，返回给前端渲染
     let auth = kq_auth_from(&store)?;
-    let profile = crate::kq::profile(&auth).await.unwrap_or_else(|_| {
-        crate::kq::KqProfile {
+    let profile = crate::kq::profile(&auth)
+        .await
+        .unwrap_or_else(|_| crate::kq::KqProfile {
             idnum: String::new(),
             name: result.name.clone(),
             class_name: result.class_name.clone(),
             academy: String::new(),
-        }
-    });
+        });
     Ok(json!({
         "name": profile.name,
         "className": profile.class_name,
@@ -175,7 +177,7 @@ pub async fn kq_profile(app: AppHandle) -> Result<Value, String> {
     let store = app.state::<Store>();
     let auth = kq_auth_from(&store)?;
     let p = crate::kq::profile(&auth).await?;
-    Ok(serde_json::to_value(&p).map_err(|e| e.to_string())?)
+    serde_json::to_value(&p).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -232,9 +234,8 @@ pub async fn kq_punch(app: AppHandle) -> Result<Value, String> {
     // 蓝牙信标优先（学校「教学楼精准定位」）；GPS 后台预取，无信标时直接取结果
     // （串行等待会导致 BLE 5s + GPS 9s + GPS 7s = 21s 超时）
     let app_gps = app.clone();
-    let gps_handle = tauri::async_runtime::spawn(async move {
-        crate::geo_device::locate_gcj02(&app_gps).await
-    });
+    let gps_handle =
+        tauri::async_runtime::spawn(async move { crate::geo_device::locate_gcj02(&app_gps).await });
 
     let scan = crate::ble::scan_ibeaconstr(&app, 5_000).await;
 
@@ -242,23 +243,36 @@ pub async fn kq_punch(app: AppHandle) -> Result<Value, String> {
         Some(s) => {
             // 蓝牙信标先到：取消 GPS，用信标
             gps_handle.abort();
-            (String::new(), s, "蓝牙信标", (scan.total, scan.school, scan.status))
+            (
+                String::new(),
+                s,
+                "蓝牙信标",
+                (scan.total, scan.school, scan.status),
+            )
         }
         None => {
             // BLE 没有信标（或失败），等 GPS 结果（GPS 已在后台跑了 5 秒）
             match gps_handle.await {
-                Ok(Ok(pos)) => {
-                    (pos.clone(), String::new(), "GPS", (scan.total, scan.school, scan.status))
-                }
+                Ok(Ok(pos)) => (
+                    pos.clone(),
+                    String::new(),
+                    "GPS",
+                    (scan.total, scan.school, scan.status),
+                ),
                 Ok(Err(gps_err)) => {
                     let retry = crate::ble::scan_ibeaconstr(&app, 10_000).await;
                     match retry.ibeaconstr {
-                        Some(s) => (String::new(), s, "蓝牙信标", (retry.total, retry.school, retry.status)),
+                        Some(s) => (
+                            String::new(),
+                            s,
+                            "蓝牙信标",
+                            (retry.total, retry.school, retry.status),
+                        ),
                         None => {
                             return Err(format!(
                                 "定位失败：教室内 GPS 无信号，且未扫到教室蓝牙信标（状态 {}，扫到 {} 个蓝牙设备）。请确认蓝牙已开启并授予「附近的设备」权限。原始错误：{}",
                                 retry.status, retry.total, gps_err
-                            ))
+                            ));
                         }
                     }
                 }
@@ -279,19 +293,25 @@ pub async fn kq_punch(app: AppHandle) -> Result<Value, String> {
 
 // ---------- 出校登记 ----------
 
-/// 出校登记 token：优先统一认证 token，其次登记链接 token（均校验有效期）
-fn leave_token(store: &Store) -> Result<String, String> {
+/// 有效登录态：token + 该次登录的保存时间。
+/// 优先统一认证 token，其次登记链接 token（均校验有效期）。
+fn auth_token_record(store: &Store) -> Result<(String, i64), String> {
     for key in ["login_token", "register_link"] {
         if let Some(v) = store.get(key)? {
             let token = v.get("token").and_then(Value::as_str).unwrap_or("");
             let saved_at = v.get("savedAt").and_then(Value::as_i64).unwrap_or(0);
             let expire = v.get("expire").and_then(Value::as_i64).unwrap_or(86400);
             if !token.is_empty() && now_ms() < saved_at + expire * 1000 {
-                return Ok(token.to_string());
+                return Ok((token.to_string(), saved_at));
             }
         }
     }
     Err("尚未登录，请先在「我的」完成统一认证登录".into())
+}
+
+/// 出校登记 token
+fn leave_token(store: &Store) -> Result<String, String> {
+    auth_token_record(store).map(|(token, _)| token)
 }
 
 #[tauri::command]
@@ -299,7 +319,7 @@ pub async fn leave_list(app: AppHandle, status: String, page: u32) -> Result<Val
     let store = app.state::<Store>();
     let token = leave_token(&store)?;
     let page = crate::leave::list(&token, &status, page).await?;
-    Ok(serde_json::to_value(&page).map_err(|e| e.to_string())?)
+    serde_json::to_value(&page).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -307,7 +327,7 @@ pub async fn leave_config(app: AppHandle) -> Result<Value, String> {
     let store = app.state::<Store>();
     let token = leave_token(&store)?;
     let cfg = crate::leave::config(&token).await?;
-    Ok(serde_json::to_value(&cfg).map_err(|e| e.to_string())?)
+    serde_json::to_value(&cfg).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -315,7 +335,7 @@ pub async fn leave_detail(app: AppHandle, id: String) -> Result<Value, String> {
     let store = app.state::<Store>();
     let token = leave_token(&store)?;
     let record = crate::leave::detail(&token, &id).await?;
-    Ok(serde_json::to_value(&record).map_err(|e| e.to_string())?)
+    serde_json::to_value(&record).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -357,10 +377,11 @@ pub async fn leave_submit(
 #[tauri::command]
 pub async fn person_detail(app: AppHandle) -> Result<Value, String> {
     let store = app.state::<Store>();
-    let token = leave_token(&store)?;
+    let (token, saved_at) = auth_token_record(&store)?;
     let person = crate::person::detail(&token).await?;
     let mut record = serde_json::to_value(&person).map_err(|e| e.to_string())?;
-    record["token"] = json!(token);
+    // 只记录「这份个人信息属于哪一次登录」的时间戳，绝不把 token 复制进缓存或下发前端（B28）
+    record["savedAt"] = json!(saved_at);
     store.set("person", record.clone())?;
     Ok(record)
 }
@@ -449,7 +470,9 @@ pub fn official_url(app: AppHandle, target: String) -> Result<String, String> {
                 if expired {
                     None
                 } else {
-                    v.get("token").and_then(Value::as_str).map(|s| s.to_string())
+                    v.get("token")
+                        .and_then(Value::as_str)
+                        .map(|s| s.to_string())
                 }
             });
             Ok(match token {

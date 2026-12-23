@@ -4,7 +4,10 @@ export function expandWeeksClient(text: string): number[] {
   const ranges = String(text || '').match(/\d+\s*-\s*\d+|\d+/g) || []
   for (const item of ranges) {
     if (item.includes('-')) {
-      const [a, b] = item.split('-').map((n) => parseInt(n, 10))
+      const bounds = item.split('-').map((n) => parseInt(n, 10))
+      const a = bounds[0]
+      const b = bounds[1]
+      if (a === undefined || b === undefined) continue
       const lo = Math.min(a, b)
       const hi = Math.max(a, b)
       for (let w = lo; w <= hi; w++) weeks.push(w)

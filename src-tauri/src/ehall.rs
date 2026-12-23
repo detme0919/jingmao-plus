@@ -15,11 +15,11 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use base64::engine::general_purpose::STANDARD as B64;
 use base64::Engine;
+use base64::engine::general_purpose::STANDARD as B64;
+use des::Des;
 use des::cipher::generic_array::GenericArray;
 use des::cipher::{BlockDecrypt, BlockEncrypt, KeyInit};
-use des::Des;
 use md5::{Digest, Md5};
 use regex::Regex;
 use reqwest::cookie::Jar;
@@ -27,7 +27,7 @@ use serde::Serialize;
 use serde_json::Value;
 use tauri::{AppHandle, Manager};
 
-use crate::config::{is_allowed_host, EHALL_QJ_URL};
+use crate::config::{EHALL_QJ_URL, is_allowed_host};
 use crate::store::Store;
 
 const CAS_ORIGIN: &str = "http://auth.henetc.edu.cn";
@@ -53,8 +53,18 @@ fn js_encode_uri_component(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for b in s.as_bytes() {
         match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9'
-            | b'-' | b'_' | b'.' | b'!' | b'~' | b'*' | b'\'' | b'(' | b')' => {
+            b'A'..=b'Z'
+            | b'a'..=b'z'
+            | b'0'..=b'9'
+            | b'-'
+            | b'_'
+            | b'.'
+            | b'!'
+            | b'~'
+            | b'*'
+            | b'\''
+            | b'('
+            | b')' => {
                 out.push(*b as char);
             }
             _ => out.push_str(&format!("%{b:02X}")),
@@ -88,7 +98,7 @@ fn des_ecb_encrypt_pkcs7(data: &[u8], key: &[u8]) -> Result<Vec<u8>, String> {
 }
 
 fn des_ecb_decrypt_pkcs7(data: &[u8], key: &[u8]) -> Result<Vec<u8>, String> {
-    if data.is_empty() || data.len() % 8 != 0 {
+    if data.is_empty() || !data.len().is_multiple_of(8) {
         return Err("密文长度异常".into());
     }
     let cipher = Des::new(GenericArray::from_slice(key));
@@ -120,9 +130,7 @@ fn derive_pwd(key_hex: &str) -> Result<String, String> {
 fn encrypt_payload(payload: &str, stime_ms: i64) -> Result<String, String> {
     let uuid = random_hex(16);
     let b64 = B64.encode(payload.as_bytes());
-    let inner = format!(
-        r#"{{"token":"{uuid}","timeStamp":{stime_ms},"data":"{b64}"}}"#
-    );
+    let inner = format!(r#"{{"token":"{uuid}","timeStamp":{stime_ms},"data":"{b64}"}}"#);
     let key_hex = md5_hex(&js_encode_uri_component(&inner));
     let pwd = derive_pwd(&key_hex)?;
     let token = md5_hex(&format!("{key_hex}{uuid}{stime_ms}"));
@@ -133,8 +141,8 @@ fn encrypt_payload(payload: &str, stime_ms: i64) -> Result<String, String> {
 
 /// 解密 checkLogin.do 响应（结构同请求，解出 data 的 base64 即业务 JSON）
 fn decrypt_response(text: &str) -> Result<String, String> {
-    let json: Value = serde_json::from_str(text.trim())
-        .map_err(|_| "统一认证响应格式异常".to_string())?;
+    let json: Value =
+        serde_json::from_str(text.trim()).map_err(|_| "统一认证响应格式异常".to_string())?;
     let wd = json.get("_wd").and_then(Value::as_str).unwrap_or("");
     let wf = json.get("_wf").and_then(Value::as_str).unwrap_or("");
     let token = json.get("token").and_then(Value::as_str).unwrap_or("");
@@ -160,12 +168,14 @@ fn decrypt_response(text: &str) -> Result<String, String> {
         return Err("统一认证响应签名不符".into());
     }
     let data = inner.get("data").and_then(Value::as_str).unwrap_or("");
-    let plain = B64.decode(data.replace(['\r', '\n'], "")).map_err(|e| format!("响应 data 解码失败：{e}"))?;
+    let plain = B64
+        .decode(data.replace(['\r', '\n'], ""))
+        .map_err(|e| format!("响应 data 解码失败：{e}"))?;
     String::from_utf8(plain).map_err(|e| format!("响应 data 编码异常：{e}"))
 }
 
 fn hex_decode(s: &str) -> Result<Vec<u8>, String> {
-    if s.len() % 2 != 0 {
+    if !s.len().is_multiple_of(2) {
         return Err("hex 长度异常".into());
     }
     (0..s.len())
@@ -219,9 +229,13 @@ async fn webview_session_client(app: &AppHandle) -> Result<reqwest::Client, Stri
         let cookies = window
             .cookies_for_url(webview_url)
             .map_err(|e| format!("读取学校会话失败：{e}"))?;
-        let cookie_url = reqwest::Url::parse(&format!("{cookie_base}/")).map_err(|e| e.to_string())?;
+        let cookie_url =
+            reqwest::Url::parse(&format!("{cookie_base}/")).map_err(|e| e.to_string())?;
         for cookie in cookies {
-            jar.add_cookie_str(&format!("{}={}", cookie.name(), cookie.value()), &cookie_url);
+            jar.add_cookie_str(
+                &format!("{}={}", cookie.name(), cookie.value()),
+                &cookie_url,
+            );
             cookie_count += 1;
         }
     }
@@ -261,7 +275,12 @@ fn read_creds(app: &AppHandle) -> Result<(String, String, String), String> {
     let store = app.state::<Store>();
     for (key, src) in [("cas_cred", "统一认证"), ("kq_cred", "考勤兜底")] {
         if let Ok(Some(v)) = store.get(key) {
-            let u = v.get("username").and_then(Value::as_str).unwrap_or("").trim().to_string();
+            let u = v
+                .get("username")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .trim()
+                .to_string();
             let p = v
                 .get("pwd")
                 .or_else(|| v.get("password"))
@@ -321,7 +340,10 @@ async fn open_cas_page(
         .await
         .map_err(|e| format!("连接学校服务器失败：{e}"))?;
     let page_url = resp.url().to_string();
-    let html = resp.text().await.map_err(|e| format!("读取登录页失败：{e}"))?;
+    let html = resp
+        .text()
+        .await
+        .map_err(|e| format!("读取登录页失败：{e}"))?;
     let action_rel = Regex::new(r#"<form id="fm1"[^>]*action="([^"]*)""#)
         .unwrap()
         .captures(&html)
@@ -338,7 +360,7 @@ async fn open_cas_page(
     // dlfs（登录方式）：登录页运行时由 getInfo.do 填充，服务端校验该值，
     // 缺失会被当作"用户名或密码错误"拒绝
     let dlfs = match client
-        .post(&format!(
+        .post(format!(
             "{CAS_ORIGIN}/GGSCASServer/Login/getInfo.do?date={}",
             chrono::Utc::now().timestamp_millis()
         ))
@@ -383,7 +405,10 @@ async fn check_login(
         .post(CHECK_LOGIN_URL)
         .header("X-Requested-With", "XMLHttpRequest")
         .header("Referer", page_url)
-        .header("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
+        .header(
+            "Content-Type",
+            "application/x-www-form-urlencoded; charset=UTF-8",
+        )
         .body(body)
         .send()
         .await
@@ -393,11 +418,16 @@ async fn check_login(
         .await
         .map_err(|e| format!("统一认证响应读取失败：{e}"))?;
     let plain = decrypt_response(&text)?;
-    let v: Value = serde_json::from_str(&plain).map_err(|e| format!("统一认证结果解析失败：{e}"))?;
+    let v: Value =
+        serde_json::from_str(&plain).map_err(|e| format!("统一认证结果解析失败：{e}"))?;
     let code = v
         .get("code")
         .and_then(Value::as_i64)
-        .or_else(|| v.get("code").and_then(Value::as_str).and_then(|s| s.parse().ok()))
+        .or_else(|| {
+            v.get("code")
+                .and_then(Value::as_str)
+                .and_then(|s| s.parse().ok())
+        })
         .unwrap_or(0);
     let msg = v
         .get("msg")
@@ -462,10 +492,13 @@ async fn bootstrap_ehall_session(client: &reqwest::Client) -> Result<(), String>
 }
 
 fn is_cas_login_response(url: &str, html: &str) -> bool {
-    let cas_login = url.parse::<reqwest::Url>().map(|url| {
-        url.host_str() == Some("auth.henetc.edu.cn")
-            && url.path().starts_with("/GGSCASServer/login")
-    }).unwrap_or(false);
+    let cas_login = url
+        .parse::<reqwest::Url>()
+        .map(|url| {
+            url.host_str() == Some("auth.henetc.edu.cn")
+                && url.path().starts_with("/GGSCASServer/login")
+        })
+        .unwrap_or(false);
     cas_login || html.contains("id=\"fm1\"")
 }
 
@@ -549,8 +582,15 @@ pub async fn login_captcha(app: &AppHandle, code_input: &str) -> Result<(), Stri
     let Some(p) = pending else {
         return Err(ERR_CAPTCHA.into());
     };
-    let (code, _msg, rygh) =
-        check_login(&p.client, &p.page_url, &username, &password, code_input, &p.dlfs).await?;
+    let (code, _msg, rygh) = check_login(
+        &p.client,
+        &p.page_url,
+        &username,
+        &password,
+        code_input,
+        &p.dlfs,
+    )
+    .await?;
     if CODE_CAPTCHA.contains(&code) {
         return Err("验证码错误，请重新获取".into());
     }
@@ -630,10 +670,10 @@ async fn login(app: &AppHandle) -> Result<reqwest::Client, String> {
 /// 取会话（过期自动重登）
 async fn get_client(app: &AppHandle) -> Result<reqwest::Client, String> {
     let mut guard = SESSION.lock().await;
-    if let Some(c) = guard.as_ref() {
-        if chrono::Utc::now().timestamp_millis() - c.saved_at < SESSION_TTL_MS {
-            return Ok(c.client.clone());
-        }
+    if let Some(c) = guard.as_ref()
+        && chrono::Utc::now().timestamp_millis() - c.saved_at < SESSION_TTL_MS
+    {
+        return Ok(c.client.clone());
     }
     if let Ok(client) = webview_session_client(app).await {
         *guard = Some(Cached {
@@ -674,12 +714,18 @@ async fn api_post(client: &reqwest::Client, url: &str, data_json: &str) -> Resul
         .header("Sec-Fetch-Site", "same-origin")
         .header("Sec-Fetch-Mode", "cors")
         .header("Sec-Fetch-Dest", "empty")
-        .header("Referer", &format!("{APP_BASE}/xsfw/sys/{APP_CODE}/*default/index.do"))
+        .header(
+            "Referer",
+            &format!("{APP_BASE}/xsfw/sys/{APP_CODE}/*default/index.do"),
+        )
         .form(&[("data", data_json)])
         .send()
         .await
         .map_err(|e| format!("__network__网络请求失败：{e}"))?;
-    let text = resp.text().await.map_err(|e| format!("__network__响应读取失败：{e}"))?;
+    let text = resp
+        .text()
+        .await
+        .map_err(|e| format!("__network__响应读取失败：{e}"))?;
     serde_json::from_str(&text).map_err(|_| "__session__ehall 会话已失效".to_string())
 }
 
@@ -701,7 +747,11 @@ where
 }
 
 fn clean_api_error(error: &str) -> String {
-    error.strip_prefix("__session__").or_else(|| error.strip_prefix("__network__")).unwrap_or(error).to_string()
+    error
+        .strip_prefix("__session__")
+        .or_else(|| error.strip_prefix("__network__"))
+        .unwrap_or(error)
+        .to_string()
 }
 
 fn uncertain_write_error(action: &str, error: &str) -> String {
@@ -768,9 +818,13 @@ pub struct QjRecord {
 }
 
 async fn fetch_records(client: reqwest::Client) -> Result<Vec<QjRecord>, String> {
-    let url = format!("{APP_BASE}/xsfw/sys/{APP_CODE}/MobileServiceStudentApply/getStudentLeaveRecords.do");
+    let url = format!(
+        "{APP_BASE}/xsfw/sys/{APP_CODE}/MobileServiceStudentApply/getStudentLeaveRecords.do"
+    );
     let v = api_post(&client, &url, "{}").await?;
-    if v.get("code").and_then(Value::as_str) != Some("0") && v.get("code").and_then(Value::as_i64) != Some(0) {
+    if v.get("code").and_then(Value::as_str) != Some("0")
+        && v.get("code").and_then(Value::as_i64) != Some(0)
+    {
         return Err(v
             .get("msg")
             .and_then(Value::as_str)
@@ -849,16 +903,32 @@ mod tests {
     #[test]
     fn dictionary_rows_accept_common_response_shapes() {
         let expected = vec![("1".to_string(), "因私请假".to_string())];
-        assert_eq!(rows_of(&serde_json::json!({"datas":{"code":{"rows":[{"id":"1","name":"因私请假"}]}}})), expected);
-        assert_eq!(rows_of(&serde_json::json!({"data":[{"id":"1","name":"因私请假"}]})), expected);
-        assert_eq!(rows_of(&serde_json::json!({"rows":[{"id":"1","name":"因私请假"}]})), expected);
-        assert_eq!(rows_of(&serde_json::json!([{"id":"1","name":"因私请假"}])), expected);
-        assert_eq!(rows_of(&serde_json::json!({"code":"0","data":{}})), Vec::new());
+        assert_eq!(
+            rows_of(&serde_json::json!({"datas":{"code":{"rows":[{"id":"1","name":"因私请假"}]}}})),
+            expected
+        );
+        assert_eq!(
+            rows_of(&serde_json::json!({"data":[{"id":"1","name":"因私请假"}]})),
+            expected
+        );
+        assert_eq!(
+            rows_of(&serde_json::json!({"rows":[{"id":"1","name":"因私请假"}]})),
+            expected
+        );
+        assert_eq!(
+            rows_of(&serde_json::json!([{"id":"1","name":"因私请假"}])),
+            expected
+        );
+        assert_eq!(
+            rows_of(&serde_json::json!({"code":"0","data":{}})),
+            Vec::new()
+        );
     }
 
     #[test]
     fn payload_roundtrip() {
-        let payload = r#"{"username":"u","password":"p","verifycode":"","dlfs":"","rememberme":true}"#;
+        let payload =
+            r#"{"username":"u","password":"p","verifycode":"","dlfs":"","rememberme":true}"#;
         let body = encrypt_payload(payload, 1_793_377_021_643).unwrap();
         let parts: Vec<&str> = body.split('&').collect();
         assert_eq!(parts.len(), 3);
@@ -892,11 +962,17 @@ mod tests {
 
     fn apply_params() -> QjApplyParams {
         QjApplyParams {
-            qjlx: "type".into(), qjlx_name: "病假".into(),
-            qjxz: "nature".into(), qjxz_name: "因私".into(),
-            start_date: "2026-12-06".into(), start_time: "08:00".into(),
-            end_date: "2026-12-06".into(), end_time: "18:00".into(),
-            reason: "复诊".into(), phone: "13800000000".into(), zmcl: String::new(),
+            qjlx: "type".into(),
+            qjlx_name: "病假".into(),
+            qjxz: "nature".into(),
+            qjxz_name: "因私".into(),
+            start_date: "2026-12-06".into(),
+            start_time: "08:00".into(),
+            end_date: "2026-12-06".into(),
+            end_time: "18:00".into(),
+            reason: "复诊".into(),
+            phone: "13800000000".into(),
+            zmcl: String::new(),
         }
     }
 
@@ -906,13 +982,19 @@ mod tests {
         assert!(validate_material("proof.png", "image/png", b"\x89PNG\r\n\x1a\n").is_ok());
         assert!(validate_material("proof.jpg", "image/jpeg", b"not an image").is_err());
         assert!(validate_material("proof.jpg", "application/pdf", &[0xff, 0xd8, 0xff]).is_err());
-        assert!(validate_material("proof.jpg", "image/jpeg", &vec![0xff; MATERIAL_MAX_BYTES]).is_err());
+        assert!(
+            validate_material("proof.jpg", "image/jpeg", &vec![0xff; MATERIAL_MAX_BYTES]).is_err()
+        );
         let (scope, token) = material_token("");
         assert!(scope.ends_with(&token[..token.len() - 1]));
         assert_eq!(token, format!("{scope}1"));
         assert_eq!(material_token(&token), (scope, token));
         assert_eq!(parse_upload_response(r#"{"success":true}"#), Ok(()));
-        assert!(parse_upload_response(r#"{"success":false,"errMsg":"拒绝"}"#).unwrap_err().contains("拒绝"));
+        assert!(
+            parse_upload_response(r#"{"success":false,"errMsg":"拒绝"}"#)
+                .unwrap_err()
+                .contains("拒绝")
+        );
         assert!(parse_upload_response("<html>login</html>").is_err());
     }
 
@@ -922,7 +1004,8 @@ mod tests {
             "qjlx":"type", "qjlxName":"病假", "qjxz":"nature", "qjxzName":"因私",
             "startDate":"2026-12-06", "startTime":"08:00", "endDate":"2026-12-06",
             "endTime":"18:00", "reason":"复诊", "phone":"13800000000", "zmcl":"17922443512412611"
-        })).unwrap();
+        }))
+        .unwrap();
         assert_eq!(value.zmcl, "17922443512412611");
         assert!(validate_apply_params(&value).is_ok());
         value.zmcl = "invalid".into();
@@ -977,10 +1060,10 @@ fn dict_item(v: &Value) -> Option<(String, String)> {
     };
     let id = ["id", "code", "value", "DM", "dm", "key"]
         .iter()
-        .find_map(|key| v.get(*key).map(&text).filter(|value| !value.is_empty()))?;
+        .find_map(|key| v.get(*key).map(text).filter(|value| !value.is_empty()))?;
     let name = ["name", "text", "label", "MC", "mc", "display"]
         .iter()
-        .find_map(|key| v.get(*key).map(&text).filter(|value| !value.is_empty()))?;
+        .find_map(|key| v.get(*key).map(text).filter(|value| !value.is_empty()))?;
     Some((id, name))
 }
 
@@ -1033,7 +1116,10 @@ async fn api_get(client: &reqwest::Client, url: &str) -> Result<Value, String> {
         .send()
         .await
         .map_err(|e| format!("__network__网络请求失败：{e}"))?;
-    let text = resp.text().await.map_err(|e| format!("__network__响应读取失败：{e}"))?;
+    let text = resp
+        .text()
+        .await
+        .map_err(|e| format!("__network__响应读取失败：{e}"))?;
     serde_json::from_str(&text).map_err(|_| "__session__ehall 会话已失效".to_string())
 }
 
@@ -1077,11 +1163,16 @@ pub async fn dicts(app: &AppHandle) -> Result<QjDicts, String> {
 }
 
 const MATERIAL_MAX_BYTES: usize = 5000 * 1024;
-const MATERIAL_UPLOAD_URL: &str = "http://ehall.henetc.edu.cn/xsfw/sys/emapcomponent/file/uploadTempFileAsAttachment.do";
+const MATERIAL_UPLOAD_URL: &str =
+    "http://ehall.henetc.edu.cn/xsfw/sys/emapcomponent/file/uploadTempFileAsAttachment.do";
 
 fn material_token(existing: &str) -> (String, String) {
     if existing.is_empty() {
-        let scope = format!("{}{:02}", chrono::Utc::now().timestamp_millis(), random_hex(1).parse::<u8>().unwrap_or(0) % 100);
+        let scope = format!(
+            "{}{:02}",
+            chrono::Utc::now().timestamp_millis(),
+            random_hex(1).parse::<u8>().unwrap_or(0) % 100
+        );
         (scope.clone(), format!("{scope}1"))
     } else {
         let scope = existing.strip_suffix('1').unwrap_or(existing).to_string();
@@ -1113,12 +1204,13 @@ fn validate_material(file_name: &str, mime_type: &str, bytes: &[u8]) -> Result<(
 }
 
 fn parse_upload_response(text: &str) -> Result<(), String> {
-    let response: Value = serde_json::from_str(text.trim())
-        .map_err(|_| "证明材料上传响应格式异常".to_string())?;
+    let response: Value =
+        serde_json::from_str(text.trim()).map_err(|_| "证明材料上传响应格式异常".to_string())?;
     if response.get("success").and_then(Value::as_bool) == Some(true) {
         return Ok(());
     }
-    let message = response.get("msg")
+    let message = response
+        .get("msg")
         .or_else(|| response.get("errMsg"))
         .and_then(Value::as_str)
         .filter(|message| !message.trim().is_empty())
@@ -1133,10 +1225,13 @@ pub async fn upload_material(
     data_base64: &str,
     token: &str,
 ) -> Result<String, String> {
-    let bytes = B64.decode(data_base64.replace(['\r', '\n'], ""))
+    let bytes = B64
+        .decode(data_base64.replace(['\r', '\n'], ""))
         .map_err(|_| "证明材料读取失败".to_string())?;
     validate_material(file_name, mime_type, &bytes)?;
-    if !token.is_empty() && (!token.ends_with('1') || !token.chars().all(|c| c.is_ascii_digit()) || token.len() > 64) {
+    if !token.is_empty()
+        && (!token.ends_with('1') || !token.chars().all(|c| c.is_ascii_digit()) || token.len() > 64)
+    {
         return Err("证明材料附件编号无效".into());
     }
     let client = get_client(app).await?;
@@ -1150,14 +1245,20 @@ pub async fn upload_material(
         .text("fileToken", file_token.clone())
         .text("storeId", "image")
         .part("files", part);
-    let response = client.post(MATERIAL_UPLOAD_URL)
+    let response = client
+        .post(MATERIAL_UPLOAD_URL)
         .header("X-Requested-With", "XMLHttpRequest")
-        .header("Referer", &format!("{APP_BASE}/xsfw/sys/{APP_CODE}/*default/index.do"))
+        .header(
+            "Referer",
+            &format!("{APP_BASE}/xsfw/sys/{APP_CODE}/*default/index.do"),
+        )
         .multipart(form)
         .send()
         .await
         .map_err(|e| format!("证明材料上传结果不确定：{e}。请重新选择图片后再试。"))?;
-    let text = response.text().await
+    let text = response
+        .text()
+        .await
         .map_err(|e| format!("证明材料上传结果不确定：{e}。请重新选择图片后再试。"))?;
     parse_upload_response(&text)?;
     Ok(file_token)
@@ -1204,15 +1305,23 @@ fn validate_apply_params(p: &QjApplyParams) -> Result<(), String> {
     if !p.phone.trim().chars().all(|c| c.is_ascii_digit()) || p.phone.trim().len() != 11 {
         return Err("请填写正确的 11 位手机号".into());
     }
-    if !p.zmcl.is_empty() && (!p.zmcl.ends_with('1') || !p.zmcl.chars().all(|c| c.is_ascii_digit()) || p.zmcl.len() > 64) {
+    if !p.zmcl.is_empty()
+        && (!p.zmcl.ends_with('1')
+            || !p.zmcl.chars().all(|c| c.is_ascii_digit())
+            || p.zmcl.len() > 64)
+    {
         return Err("证明材料附件编号无效".into());
     }
     let start = chrono::NaiveDateTime::parse_from_str(
-        &format!("{} {}", p.start_date, p.start_time), "%Y-%m-%d %H:%M",
-    ).map_err(|_| "开始时间无效".to_string())?;
+        &format!("{} {}", p.start_date, p.start_time),
+        "%Y-%m-%d %H:%M",
+    )
+    .map_err(|_| "开始时间无效".to_string())?;
     let end = chrono::NaiveDateTime::parse_from_str(
-        &format!("{} {}", p.end_date, p.end_time), "%Y-%m-%d %H:%M",
-    ).map_err(|_| "结束时间无效".to_string())?;
+        &format!("{} {}", p.end_date, p.end_time),
+        "%Y-%m-%d %H:%M",
+    )
+    .map_err(|_| "结束时间无效".to_string())?;
     if end <= start {
         return Err("结束时间必须晚于开始时间".into());
     }
@@ -1223,14 +1332,15 @@ fn validate_apply_params(p: &QjApplyParams) -> Result<(), String> {
 pub async fn apply(app: &AppHandle, p: &QjApplyParams) -> Result<(), String> {
     validate_apply_params(p)?;
     let client = get_client(app).await?;
-    apply_inner(&client, p).await.map_err(|e| clean_api_error(&e))
+    apply_inner(&client, p)
+        .await
+        .map_err(|e| clean_api_error(&e))
 }
 
 async fn apply_inner(client: &reqwest::Client, p: &QjApplyParams) -> Result<(), String> {
     // 1. 时间校验：服务端计算天数
-    let url_time = format!(
-        "{APP_BASE}/xsfw/sys/{APP_CODE}/MobileServiceStudentApply/getStudentTime.do"
-    );
+    let url_time =
+        format!("{APP_BASE}/xsfw/sys/{APP_CODE}/MobileServiceStudentApply/getStudentTime.do");
     let tv = api_post(
         client,
         &url_time,
@@ -1284,7 +1394,12 @@ async fn apply_inner(client: &reqwest::Client, p: &QjApplyParams) -> Result<(), 
         xn_display = format!("{year}-{}学年", year + 1);
         let first = month >= 9 || month == 1;
         xq = if first { "1" } else { "2" }.to_string();
-        xq_display = if first { "第一学期" } else { "第二学期" }.to_string();
+        xq_display = if first {
+            "第一学期"
+        } else {
+            "第二学期"
+        }
+        .to_string();
     }
     if phone.is_empty() {
         phone = p.phone.clone();
@@ -1343,12 +1458,11 @@ async fn apply_inner(client: &reqwest::Client, p: &QjApplyParams) -> Result<(), 
     {
         Ok(())
     } else {
-        Err(
-            v.get("msg")
-                .and_then(Value::as_str)
-                .unwrap_or("提交失败")
-                .to_string(),
-        )
+        Err(v
+            .get("msg")
+            .and_then(Value::as_str)
+            .unwrap_or("提交失败")
+            .to_string())
     }
 }
 
@@ -1358,21 +1472,22 @@ pub async fn recall(app: &AppHandle, sqbh: &str) -> Result<(), String> {
         return Err("申请编号不能为空".into());
     }
     let client = get_client(app).await?;
-    let url = format!(
-        "{APP_BASE}/xsfw/sys/{APP_CODE}/MobileServiceStudentApply/recallApplyInfo.do"
-    );
-    let v = api_post(&client, &url, &serde_json::json!({ "SQBH": sqbh }).to_string())
-        .await
-        .map_err(|e| uncertain_write_error("撤回", &e))?;
+    let url =
+        format!("{APP_BASE}/xsfw/sys/{APP_CODE}/MobileServiceStudentApply/recallApplyInfo.do");
+    let v = api_post(
+        &client,
+        &url,
+        &serde_json::json!({ "SQBH": sqbh }).to_string(),
+    )
+    .await
+    .map_err(|e| uncertain_write_error("撤回", &e))?;
     if v.get("code").and_then(Value::as_str) == Some("0")
         || v.get("code").and_then(Value::as_i64) == Some(0)
     {
         Ok(())
     } else {
-        Err(clean_api_error(&v
-            .get("msg")
-            .and_then(Value::as_str)
-            .unwrap_or("撤回失败")
-            .to_string()))
+        Err(clean_api_error(
+            v.get("msg").and_then(Value::as_str).unwrap_or("撤回失败"),
+        ))
     }
 }

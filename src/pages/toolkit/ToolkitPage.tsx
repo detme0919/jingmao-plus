@@ -20,7 +20,7 @@ export default function ToolkitPage() {
       setPerson(null)
       return
     }
-    if (cached && cached.token === token.token) {
+    if (cached && cached.savedAt === token.savedAt) {
       setPerson(cached)
       return
     }

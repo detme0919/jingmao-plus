@@ -112,13 +112,17 @@ const BLOCK_COLORS = [
   { bg: 'rgba(234, 88, 12, 0.12)', border: 'rgba(234, 88, 12, 0.5)', text: '#c2410c' },
   { bg: 'rgba(225, 29, 72, 0.10)', border: 'rgba(225, 29, 72, 0.42)', text: '#be123c' },
   { bg: 'rgba(2, 132, 199, 0.10)', border: 'rgba(2, 132, 199, 0.45)', text: '#075e94' }
-]
+] as const
 
 const colorMap: Record<string, number> = {}
 
 export function blockStyle(course: Course): CSSProperties {
   const key = String(course.name || '').trim()
-  if (!colorMap[key]) colorMap[key] = Object.keys(colorMap).length % BLOCK_COLORS.length
-  const palette = BLOCK_COLORS[colorMap[key]]
+  let idx = colorMap[key]
+  if (idx === undefined) {
+    idx = Object.keys(colorMap).length % BLOCK_COLORS.length
+    colorMap[key] = idx
+  }
+  const palette = BLOCK_COLORS[idx] ?? BLOCK_COLORS[0]
   return { background: palette.bg, borderColor: palette.border, color: palette.text }
 }

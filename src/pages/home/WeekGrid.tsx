@@ -33,8 +33,9 @@ for (const [label, range] of Object.entries(PERIOD_TIMES)) {
   const m = label.match(/(\d+)-(\d+)/)
   if (!m) continue
   const a = Number(m[1])
-  const s = parseHM(range.split('-')[0])
-  const e = parseHM(range.split('-')[1])
+  const bounds = range.split('-')
+  const s = parseHM(bounds[0] ?? '')
+  const e = parseHM(bounds[1] ?? '')
   singleTime[a] = [s, s + 45]
   singleTime[a + 1] = [s + 55, e]
 }
@@ -152,7 +153,7 @@ export default function WeekGrid({
             columns={weekOptions}
             value={[titleText]}
             onConfirm={(v) => {
-              const idx = weekOptions[0].indexOf(String(v[0]))
+              const idx = weekOptions[0]?.indexOf(String(v[0])) ?? -1
               if (idx >= 0) onWeekChange(idx)
             }}
           >
@@ -230,7 +231,7 @@ export default function WeekGrid({
                 </span>
               </div>
               {columns.map((d) => {
-                const label = WEEKDAY[d % 7]
+                const label = WEEKDAY[d % 7] ?? ''
                 const courses = weekCourses.get(label) ?? []
                 const starts = courses.filter((c) => courseSpan(c)[0] === row)
                 const date = dateOf(d)

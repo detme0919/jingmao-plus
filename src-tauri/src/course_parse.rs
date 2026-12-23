@@ -186,10 +186,9 @@ pub fn parse_course_html(src: &str) -> CourseTable {
 fn merge_duplicates(mut day: CourseDay) -> CourseDay {
     let mut merged: Vec<Course> = Vec::new();
     for c in day.courses.drain(..) {
-        if let Some(existing) = merged
-            .iter_mut()
-            .find(|m| m.name == c.name && m.period == c.period && m.room == c.room && m.teacher == c.teacher)
-        {
+        if let Some(existing) = merged.iter_mut().find(|m| {
+            m.name == c.name && m.period == c.period && m.room == c.room && m.teacher == c.teacher
+        }) {
             for w in c.weeks {
                 if !existing.weeks.contains(&w) {
                     existing.weeks.push(w);

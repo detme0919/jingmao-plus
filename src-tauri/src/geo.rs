@@ -2,11 +2,10 @@
 
 const PI: f64 = std::f64::consts::PI;
 const A: f64 = 6378245.0; // 长半轴
-const EE: f64 = 0.00669342162296594326; // 偏心率平方
+const EE: f64 = 0.006_693_421_622_965_943; // 偏心率平方
 
 fn transform_lat(x: f64, y: f64) -> f64 {
-    let mut ret = -100.0 + 2.0 * x + 3.0 * y + 0.2 * y * y + 0.1 * x * y
-        + 0.2 * x.abs().sqrt();
+    let mut ret = -100.0 + 2.0 * x + 3.0 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * x.abs().sqrt();
     ret += (20.0 * (6.0 * x * PI).sin() * 2.0) / 3.0;
     ret += (20.0 * (2.0 * x * PI).sin() * 2.0) / 3.0;
     ret += (20.0 * (y * PI).sin() * 2.0) / 3.0;

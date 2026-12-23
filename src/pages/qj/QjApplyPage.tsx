@@ -216,7 +216,7 @@ export default function QjApplyPage() {
           <div className="jm-field-label">请假类型</div>
           <Picker
             columns={typeCols}
-            value={[dicts.leaveTypes[qjlxIdx]?.name]}
+            value={[dicts.leaveTypes[qjlxIdx]?.name ?? '']}
             onConfirm={(v) => setQjlxIdx(dicts.leaveTypes.findIndex((t) => t.name === v[0]))}
           >
             {(_, actions) => (
@@ -231,7 +231,7 @@ export default function QjApplyPage() {
           </div>
           <Picker
             columns={natureCols}
-            value={[dicts.natures[qjxzIdx]?.name]}
+            value={[dicts.natures[qjxzIdx]?.name ?? '']}
             onConfirm={(v) => setQjxzIdx(dicts.natures.findIndex((t) => t.name === v[0]))}
           >
             {(_, actions) => (
@@ -348,7 +348,7 @@ export default function QjApplyPage() {
               {materials.map((file, index) => (
                 <div key={`${file.name}-${index}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13 }}>
                   <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{file.name}</span>
-                  <span style={{ color: 'var(--jm-success, #198754)', whiteSpace: 'nowrap' }}>已上传 · {(file.size / 1024).toFixed(0)} KB</span>
+                  <span style={{ color: 'var(--jm-ok)', whiteSpace: 'nowrap' }}>已上传 · {(file.size / 1024).toFixed(0)} KB</span>
                 </div>
               ))}
             </div>

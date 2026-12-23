@@ -4,16 +4,16 @@
 //! 抓到后保存凭证并导航回应用页面（页面重载后自动读取已保存的登录态）。
 //! wry 在 Android 上无法关闭第二个窗口（close 为空操作），因此不使用子窗口。
 
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
-use std::sync::Mutex;
 use std::time::Duration;
 
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 use crate::config::{
-    is_allowed_host, parse_login_token, unify_auth_login_url, CAS_LOGIN_URL, EHALL_QJ_URL,
-    PERREGISTER_URL,
+    CAS_LOGIN_URL, EHALL_QJ_URL, PERREGISTER_URL, is_allowed_host, parse_login_token,
+    unify_auth_login_url,
 };
 use crate::store::Store;
 
@@ -178,8 +178,7 @@ pub const INIT_SCRIPT: &str = r#"
 fn is_cas_login_url(raw: &str) -> bool {
     raw.parse::<tauri::Url>()
         .map(|url| {
-            matches!(url.scheme(), "http" | "https")
-                && url.host_str() == Some("auth.henetc.edu.cn")
+            matches!(url.scheme(), "http" | "https") && url.host_str() == Some("auth.henetc.edu.cn")
         })
         .unwrap_or(false)
 }
@@ -194,7 +193,11 @@ fn forced_ehall_login_url() -> String {
 }
 
 #[tauri::command]
-pub fn cas_capture_creds(window: WebviewWindow, username: String, password: String) -> Result<(), String> {
+pub fn cas_capture_creds(
+    window: WebviewWindow,
+    username: String,
+    password: String,
+) -> Result<(), String> {
     let url = window.url().map_err(|e| e.to_string())?.to_string();
     if !LOGIN_ACTIVE.load(Ordering::SeqCst) || !is_cas_login_url(&url) {
         return Err("当前不在统一认证登录页".into());
@@ -239,12 +242,8 @@ pub async fn open_qj_page(app: AppHandle) -> Result<(), String> {
 
     // 入口：amp-auth-adapter（生成 sessionToken，CAS 回跳后建立 ehall 会话）
     let service = urlencoding::encode(EHALL_QJ_URL);
-    let entry = format!(
-        "http://ehall.henetc.edu.cn/amp-auth-adapter/login?service={service}"
-    );
-    let entry_url: tauri::Url = entry
-        .parse()
-        .map_err(|e| format!("地址无效：{e}"))?;
+    let entry = format!("http://ehall.henetc.edu.cn/amp-auth-adapter/login?service={service}");
+    let entry_url: tauri::Url = entry.parse().map_err(|e| format!("地址无效：{e}"))?;
     window
         .navigate(entry_url)
         .map_err(|e| format!("无法打开请假页面：{e}"))?;
@@ -438,32 +437,34 @@ pub async fn open_login(app: AppHandle, force_form: bool) -> Result<serde_json::
     {
         let window2 = window.clone();
         let app2 = app.clone();
-        std::thread::spawn(move || loop {
-            std::thread::sleep(Duration::from_millis(1000));
-            if !LOGIN_ACTIVE.load(Ordering::SeqCst) {
-                break;
-            }
-            if window2.eval(INIT_SCRIPT).is_err() {
-                eprintln!("[cas] 登录脚本注入失败");
-            }
-            let raw = match window2.url() {
-                Ok(u) => u.to_string(),
-                Err(_) => continue,
-            };
-            if is_allowed_host(&raw) {
-                if force_form && raw.contains("/xsfw/sys/") {
-                    let _ = tx.send(Ok(existing_login_record(&app2).to_string()));
+        std::thread::spawn(move || {
+            loop {
+                std::thread::sleep(Duration::from_millis(1000));
+                if !LOGIN_ACTIVE.load(Ordering::SeqCst) {
                     break;
                 }
-                if raw.contains("token=") {
-                    if let Some((token, base)) = parse_login_token(&raw) {
+                if window2.eval(INIT_SCRIPT).is_err() {
+                    eprintln!("[cas] 登录脚本注入失败");
+                }
+                let raw = match window2.url() {
+                    Ok(u) => u.to_string(),
+                    Err(_) => continue,
+                };
+                if is_allowed_host(&raw) {
+                    if force_form && raw.contains("/xsfw/sys/") {
+                        let _ = tx.send(Ok(existing_login_record(&app2).to_string()));
+                        break;
+                    }
+                    if raw.contains("token=")
+                        && let Some((token, base)) = parse_login_token(&raw)
+                    {
                         let _ = tx.send(Ok(login_record(&token, &base).to_string()));
                         break;
                     }
+                } else if raw.starts_with(app_origin.as_str()) {
+                    let _ = tx.send(Err("__cancelled__".into()));
+                    break;
                 }
-            } else if raw.starts_with(app_origin.as_str()) {
-                let _ = tx.send(Err("__cancelled__".into()));
-                break;
             }
         });
     }
@@ -528,9 +529,13 @@ mod tests {
 
     #[test]
     fn credential_capture_is_limited_to_cas_login_page() {
-        assert!(is_cas_login_url("http://auth.henetc.edu.cn/GGSCASServer/login"));
+        assert!(is_cas_login_url(
+            "http://auth.henetc.edu.cn/GGSCASServer/login"
+        ));
         assert!(is_cas_login_url("https://auth.henetc.edu.cn/login"));
-        assert!(!is_cas_login_url("http://auth.henetc.edu.cn.evil.example/login"));
+        assert!(!is_cas_login_url(
+            "http://auth.henetc.edu.cn.evil.example/login"
+        ));
         assert!(!is_cas_login_url("http://ehall.henetc.edu.cn/login"));
         assert!(!is_cas_login_url("not a url"));
     }
@@ -547,7 +552,10 @@ mod tests {
         assert_eq!(adapter.host_str(), Some("ehall.henetc.edu.cn"));
         assert_eq!(adapter.path(), "/amp-auth-adapter/login");
         let service: std::collections::HashMap<_, _> = adapter.query_pairs().collect();
-        assert_eq!(service.get("service").map(|v| v.as_ref()), Some(EHALL_QJ_URL));
+        assert_eq!(
+            service.get("service").map(|v| v.as_ref()),
+            Some(EHALL_QJ_URL)
+        );
     }
 
     #[test]

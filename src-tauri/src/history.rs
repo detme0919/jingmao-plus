@@ -25,6 +25,8 @@ pub struct History<R: Runtime>(PluginHandle<R>);
 
 impl<R: Runtime> History<R> {
     pub fn clear_history(&self) -> tauri::Result<()> {
-        self.0.run_mobile_plugin("clearHistory", ()).map_err(Into::into)
+        self.0
+            .run_mobile_plugin("clearHistory", ())
+            .map_err(Into::into)
     }
 }

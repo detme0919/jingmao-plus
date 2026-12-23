@@ -194,12 +194,12 @@ export default function LeaveApplyPage() {
         </div>
         <Picker
           columns={[TRAFFIC_WAYS]}
-          value={[TRAFFIC_WAYS[trafficIdx]]}
+          value={[TRAFFIC_WAYS[trafficIdx] ?? '']}
           onConfirm={(v) => setTrafficIdx(TRAFFIC_WAYS.indexOf(String(v[0])))}
         >
           {(_, actions) => (
             <div className="jm-picker-value" onClick={() => actions.open()}>
-              {TRAFFIC_WAYS[trafficIdx]}
+              {TRAFFIC_WAYS[trafficIdx] ?? ''}
             </div>
           )}
         </Picker>

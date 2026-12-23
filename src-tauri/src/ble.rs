@@ -4,9 +4,9 @@
 //! 打卡时若扫描到学校信标，按官方格式组装 iBeaconstr 并将 position 置空；
 //! 无信标/无权限时回退 GPS 定位。
 
-use std::time::Duration;
 #[cfg(target_os = "android")]
 use std::sync::mpsc;
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
@@ -89,10 +89,11 @@ async fn call_stop(app: &AppHandle) -> Result<Vec<Beacon>, String> {
         let _ = env.exception_clear();
         let _ = tx.send(res);
     })?;
-    let json = tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(Duration::from_secs(10)))
-        .await
-        .map_err(|e| e.to_string())?
-        .map_err(|_| "调用原生蓝牙超时".to_string())??;
+    let json =
+        tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(Duration::from_secs(10)))
+            .await
+            .map_err(|e| e.to_string())?
+            .map_err(|_| "调用原生蓝牙超时".to_string())??;
     serde_json::from_str::<Vec<Beacon>>(&json).map_err(|e| format!("解析信标数据失败：{e}"))
 }
 
@@ -132,13 +133,16 @@ pub async fn stop_scan(app: &AppHandle) -> Result<Vec<Beacon>, String> {
 fn build_ibeaconstr(beacons: &[Beacon]) -> Option<String> {
     let school: Vec<&Beacon> = beacons
         .iter()
-        .filter(|b| b.uuid.eq_ignore_ascii_case(crate::config::SCHOOL_IBEACON_UUID))
+        .filter(|b| {
+            b.uuid
+                .eq_ignore_ascii_case(crate::config::SCHOOL_IBEACON_UUID)
+        })
         .collect();
     if school.is_empty() {
         return None;
     }
     let mut sorted = school;
-    sorted.sort_by(|a, b| b.rssi.cmp(&a.rssi));
+    sorted.sort_by_key(|b| std::cmp::Reverse(b.rssi));
     let mut obj = serde_json::Map::new();
     for b in sorted {
         obj.insert(
@@ -169,10 +173,11 @@ async fn call_get_beacons(app: &AppHandle) -> Result<Vec<Beacon>, String> {
         let _ = env.exception_clear();
         let _ = tx.send(res);
     })?;
-    let json = tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(Duration::from_secs(5)))
-        .await
-        .map_err(|e| e.to_string())?
-        .map_err(|_| "调用原生蓝牙超时".to_string())??;
+    let json =
+        tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(Duration::from_secs(5)))
+            .await
+            .map_err(|e| e.to_string())?
+            .map_err(|_| "调用原生蓝牙超时".to_string())??;
     serde_json::from_str::<Vec<Beacon>>(&json).map_err(|e| format!("解析信标数据失败：{e}"))
 }
 
@@ -197,10 +202,7 @@ pub struct ScanOutcome {
 /// 打卡用：每 500ms 轮询信标，检测到学校信标立即返回（教室 1~2s），
 /// 超时未检测到返回 None（调用方走 GPS 兜底）。
 pub async fn scan_ibeaconstr(app: &AppHandle, max_ms: u64) -> ScanOutcome {
-    let status = match start_scan(app).await {
-        Ok(s) => s,
-        Err(_) => 3,
-    };
+    let status = start_scan(app).await.unwrap_or(3);
     if status != 0 {
         return ScanOutcome {
             ibeaconstr: None,
@@ -218,7 +220,10 @@ pub async fn scan_ibeaconstr(app: &AppHandle, max_ms: u64) -> ScanOutcome {
         last_total = beacons.len();
         last_school = beacons
             .iter()
-            .filter(|b| b.uuid.eq_ignore_ascii_case(crate::config::SCHOOL_IBEACON_UUID))
+            .filter(|b| {
+                b.uuid
+                    .eq_ignore_ascii_case(crate::config::SCHOOL_IBEACON_UUID)
+            })
             .count();
         if let Some(s) = build_ibeaconstr(&beacons) {
             let _ = stop_scan(app).await;
@@ -347,11 +352,13 @@ async fn call_get_diagnostics(app: &AppHandle) -> Result<Vec<serde_json::Value>,
         let _ = env.exception_clear();
         let _ = tx.send(res);
     })?;
-    let json = tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(Duration::from_secs(5)))
-        .await
-        .map_err(|e| e.to_string())?
-        .map_err(|_| "调用原生蓝牙超时".to_string())??;
-    serde_json::from_str::<Vec<serde_json::Value>>(&json).map_err(|e| format!("解析诊断数据失败：{e}"))
+    let json =
+        tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(Duration::from_secs(5)))
+            .await
+            .map_err(|e| e.to_string())?
+            .map_err(|_| "调用原生蓝牙超时".to_string())??;
+    serde_json::from_str::<Vec<serde_json::Value>>(&json)
+        .map_err(|e| format!("解析诊断数据失败：{e}"))
 }
 
 #[cfg(not(target_os = "android"))]

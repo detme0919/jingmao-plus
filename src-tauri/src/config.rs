@@ -4,8 +4,10 @@ pub const SCHOOL_NAME: &str = "河南经贸职业学院";
 
 /// 出校登记（smartlock / 统一认证体系）
 pub const SMARTLOCK_API: &str = "http://smartlock.henetc.edu.cn/throughSchool";
-pub const PERREGISTER_URL: &str = "http://smartlock.henetc.edu.cn/throughSchool/static/app/#/perregister";
-pub const SMARTLOCK_PAGE: &str = "http://smartlock.henetc.edu.cn/throughSchool/static/app/#/perregister";
+pub const PERREGISTER_URL: &str =
+    "http://smartlock.henetc.edu.cn/throughSchool/static/app/#/perregister";
+pub const SMARTLOCK_PAGE: &str =
+    "http://smartlock.henetc.edu.cn/throughSchool/static/app/#/perregister";
 
 /// 统一认证入口：302 到 CAS，登录成功后回调并附带 token
 pub const UNIFY_AUTH_LOGIN: &str = "http://id.henetc.edu.cn/user_center/core/login/unifyAuthLogin";
@@ -21,7 +23,8 @@ pub const CAS_LOGIN_URL: &str = "https://auth.henetc.edu.cn/GGSCASServer/login";
 pub const KQ_API: &str = "https://kq.henetc.edu.cn/catch";
 pub const KQ_LOGIN_API: &str = "https://kq.henetc.edu.cn/ucenter/core/user/hnjmCatchWxLogin";
 #[allow(dead_code)]
-pub const KQ_SIGN_PAGE: &str = "https://kq.henetc.edu.cn/catch/static/app/#/sign?aid=catch&pid=yyzx"; // 打卡记录 WebView 入口
+pub const KQ_SIGN_PAGE: &str =
+    "https://kq.henetc.edu.cn/catch/static/app/#/sign?aid=catch&pid=yyzx"; // 打卡记录 WebView 入口
 
 /// 课程表（公开 WebForms 页面，无需登录）
 pub const COURSE_PAGE: &str = "http://weixin.henetc.edu.cn/student/bjkbcx.aspx?type=student";
@@ -34,7 +37,10 @@ pub const SCHOOL_IBEACON_UUID: &str = "17320508-0756-8877-2935-274463415059";
 /// URL 白名单：仅允许学校域名（含子域）
 pub fn is_allowed_host(url: &str) -> bool {
     let lower = url.to_lowercase();
-    let rest = match lower.strip_prefix("http://").or_else(|| lower.strip_prefix("https://")) {
+    let rest = match lower
+        .strip_prefix("http://")
+        .or_else(|| lower.strip_prefix("https://"))
+    {
         Some(r) => r,
         None => return false,
     };
@@ -115,10 +121,14 @@ mod tests {
 
     #[test]
     fn allowed_host_check() {
-        assert!(is_allowed_host("https://smartlock.henetc.edu.cn/throughSchool/static/app/#/perregister"));
+        assert!(is_allowed_host(
+            "https://smartlock.henetc.edu.cn/throughSchool/static/app/#/perregister"
+        ));
         assert!(is_allowed_host("http://id.henetc.edu.cn/user_center/x"));
         assert!(is_allowed_host("https://a.b.hnjmxy.cn/x"));
-        assert!(!is_allowed_host("https://evil.example.com/?x=henetc.edu.cn"));
+        assert!(!is_allowed_host(
+            "https://evil.example.com/?x=henetc.edu.cn"
+        ));
         assert!(!is_allowed_host("https://henetc.edu.cn.evil.com/"));
         assert!(!is_allowed_host("ftp://henetc.edu.cn/"));
     }

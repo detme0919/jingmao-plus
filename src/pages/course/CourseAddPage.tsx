@@ -20,6 +20,10 @@ export default function CourseAddPage() {
   const [weeksText, setWeeksText] = useState('')
   const [saving, setSaving] = useState(false)
 
+  // 数组下标访问在 noUncheckedIndexedAccess 下需显式兜底
+  const dayLabel = DAYS[dayIdx] ?? ''
+  const periodLabel = PERIODS[periodIdx] ?? ''
+
   const submit = async () => {
     if (!name.trim()) {
       Toast.show({ content: '请输入课程名称' })
@@ -28,8 +32,8 @@ export default function CourseAddPage() {
     const item: ManualCourse = {
       id: 'm' + Date.now() + Math.floor(Math.random() * 1000),
       name: name.trim(),
-      day: DAYS[dayIdx],
-      period: PERIODS[periodIdx],
+      day: dayLabel,
+      period: periodLabel,
       room: room.trim(),
       teacher: teacher.trim(),
       weeksText: weeksText.trim(),
@@ -58,12 +62,12 @@ export default function CourseAddPage() {
         </div>
         <Picker
           columns={[DAYS]}
-          value={[DAYS[dayIdx]]}
+          value={[dayLabel]}
           onConfirm={(v) => setDayIdx(DAYS.indexOf(String(v[0])))}
         >
           {(_, actions) => (
             <div className="jm-picker-value" onClick={() => actions.open()}>
-              {DAYS[dayIdx]}
+              {dayLabel}
             </div>
           )}
         </Picker>
@@ -72,12 +76,12 @@ export default function CourseAddPage() {
         </div>
         <Picker
           columns={[PERIODS]}
-          value={[PERIODS[periodIdx]]}
+          value={[periodLabel]}
           onConfirm={(v) => setPeriodIdx(PERIODS.indexOf(String(v[0])))}
         >
           {(_, actions) => (
             <div className="jm-picker-value" onClick={() => actions.open()}>
-              {PERIODS[periodIdx]}
+              {periodLabel}
             </div>
           )}
         </Picker>
