@@ -86,3 +86,9 @@
   border-radius: 10px;
   font-size: 12px;
 }
+
+/* 深色下换成低饱和琥珀底 */
+:root[data-scheme='dark'] .jm-stale {
+  color: #f5c26b;
+  background: rgba(245, 194, 107, 0.14);
+}

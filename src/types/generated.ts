@@ -70,6 +70,15 @@ export interface KqRecord {
   status: string
 }
 
+/** Rust: KqRecordPage */
+export interface KqRecordPage {
+  records: KqRecord[]
+  page: number
+  pageSize: number
+  total: number
+  totalPages: number
+}
+
 /** Rust: LeaveConfig */
 export interface LeaveConfig {
   outSchoolTime: string

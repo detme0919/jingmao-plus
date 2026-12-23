@@ -14,6 +14,7 @@ export type {
   KqLoginResult,
   KqProfile,
   KqRecord,
+  KqRecordPage,
   LeaveConfig,
   LeavePage,
   LeaveRecord,

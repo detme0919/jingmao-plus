@@ -1,11 +1,14 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Button, Card, Dialog, ErrorBlock, Input, List, SpinLoading, Switch, Toast } from 'antd-mobile'
+import { useNavigate } from 'react-router-dom'
 import SubPage from '@/components/SubPage'
+import { ClockIcon, IconTile } from '@/components/icons'
 import { api } from '@/api'
 import type { KqProfile, KqRecord } from '@/types'
 
 /** 打卡考勤：独立账号登录（Rust 直连）、定位打卡、今日记录 */
 export default function KqPage() {
+  const navigate = useNavigate()
   const [authed, setAuthed] = useState<boolean | null>(null)
   const [profile, setProfile] = useState<KqProfile | null>(null)
   const [records, setRecords] = useState<KqRecord[]>([])
@@ -186,6 +189,8 @@ export default function KqPage() {
     }
   }
 
+  const openRecords = () => navigate('/kq/records')
+
   const unbind = async () => {
     const r = await Dialog.confirm({
       title: '解绑考勤',
@@ -297,6 +302,16 @@ export default function KqPage() {
                 {punching ? <SpinLoading style={{ '--size': '24px', '--color': '#fff' }} /> : <span>打 卡</span>}
               </button>
             </div>
+            {/* 打卡入口保留本地的圆形大按钮；这里只补远程的「查看完整打卡记录」入口 */}
+            <Button
+              block
+              color="default"
+              fill="outline"
+              style={{ marginTop: 12 }}
+              onClick={openRecords}
+            >
+              查看完整打卡记录
+            </Button>
           </Card>
 
           {records.length === 0 ? (
@@ -313,7 +328,11 @@ export default function KqPage() {
             {records.map((r, i) => (
               <List.Item
                 key={i}
-                prefix="🕐"
+                prefix={
+                  <IconTile size={28} tone="muted">
+                    <ClockIcon size={16} />
+                  </IconTile>
+                }
                 description={
                   <>
                     {r.position ? <div>{r.position}</div> : null}

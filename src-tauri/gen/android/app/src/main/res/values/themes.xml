@@ -2,5 +2,6 @@
     <!-- Base application theme. -->
     <style name="Theme.jingmao_plus" parent="Theme.Material3.DayNight.NoActionBar">
         <!-- Customize your theme here. -->
+        <item name="android:windowBackground">@color/jm_window_bg</item>
     </style>
 </resources>
