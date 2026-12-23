@@ -223,7 +223,13 @@ pub async fn submit(
         ("traffic_way", traffic_way.to_string()),
         ("destination", destination.to_string()),
     ];
-    let body = post_leave("/core/user/Outapply/add", form).await?;
+    let body = post_leave("/core/user/Outapply/add", form).await.map_err(|e| {
+        if e.starts_with("网络请求失败") || e.starts_with("响应解析失败") {
+            format!("提交结果不确定：{e}。请先刷新登记记录确认，不要重复提交。")
+        } else {
+            e
+        }
+    })?;
     check_envelope(&body)?;
     Ok(())
 }

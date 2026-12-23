@@ -1,6 +1,6 @@
 [package]
 name = "jingmao-plus"
-version = "1.0.3"
+version = "1.0.4-fix9"
 description = "经贸+ · 校园工具箱（河南经贸职业学院）"
 authors = ["detme0919"]
 edition = "2021"
@@ -18,7 +18,7 @@ tauri-plugin-clipboard-manager = "2"
 tauri-plugin-geolocation = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "cookies"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "multipart", "rustls-tls", "cookies"] }
 regex = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 urlencoding = "2"

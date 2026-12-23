@@ -168,12 +168,11 @@ fn today_str() -> String {
 pub async fn today(auth: &KqAuth) -> Result<Vec<KqRecord>, String> {
     expect_token(auth)?;
     let day = today_str();
+    let _ = day; // 不传日期：返回全部历史记录（小程序同接口）
     let mut form = base_form();
     form.push(("token", auth.token.clone()));
-    form.push(("begintime", day.clone()));
-    form.push(("endtime", day));
     form.push(("page", "1".into()));
-    form.push(("pageSize", "20".into()));
+    form.push(("pageSize", "50".into()));
     let body = post_kq("/core/Signin/getFreeSignAjax", form).await?;
     if body.get("status").and_then(Value::as_i64) != Some(0) {
         return Err(body

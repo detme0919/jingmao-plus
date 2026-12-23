@@ -9,6 +9,7 @@ export default function SchoolPage() {
   const [params] = useSearchParams()
   const rawTarget = params.get('target') ?? ''
   const target = ['leave', 'qj'].includes(rawTarget) ? (rawTarget as 'leave' | 'qj') : 'kq'
+  const backTo = target === 'qj' ? '/qj' : target === 'leave' ? '/leave' : '/kq'
   const [url, setUrl] = useState('')
   const [error, setError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
@@ -34,7 +35,7 @@ export default function SchoolPage() {
     <div className="school-page">
       <NavBar
         backIcon
-        onBack={() => navigate(-1)}
+        onBack={() => navigate(backTo, { replace: true })}
         right={
           <a className="jm-nav-action" onClick={() => setReloadKey((k) => k + 1)}>
             刷新

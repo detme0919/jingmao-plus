@@ -118,7 +118,7 @@ export default function ToolkitPage() {
         </List.Item>
         <List.Item
           prefix="📝"
-          description="请假记录与申请进度"
+          description="查看记录 · 发起申请"
           arrow
           clickable
           onClick={() => navigate('/qj')}

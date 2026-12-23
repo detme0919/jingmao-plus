@@ -380,7 +380,7 @@ POST /catch/core/syllabus/freeSignAjax
 | `token` | 考勤 token |
 | `idnum` | 学号，来自 `person/detailajax` |
 | `position` | `经度,纬度`，GCJ-02 |
-| `iBeaconstr` | 自由签到时为空字符串；蓝牙精准定位时为 JSON：`{"<uuid>&<major>&<minor>":rssi,...}`（键为信标三元组，值为该信标 RSSI，按信号强度排列；实测信标 UUID `17320508-0756-8877-2935-274463415059`、major=1、minor 区分教室），此时 `position` 为空字符串 |
+| `iBeaconstr` | 自由签到时为空字符串；蓝牙精准定位时为 JSON：`{"<uuid>&<major>&<minor>":rssi,...}`（键为信标三元组，值为该信标 RSSI；实测信标 UUID `17320508-0756-8877-2935-274463415059`、major=1、minor 区分教室；2026-11-08 抓包显示小程序未按 RSSI 排序，服务端不依赖顺序），此时 `position` 为空字符串 |
 | `pid` / `aid` | `yyzx` / `catch` |
 
 - 返回 `{"status":0}` 表示成功；失败时读取 `errmsg`
@@ -394,6 +394,12 @@ POST /catch/core/syllabus/freeSignAjax
 pid=yyzx&aid=catch&iBeaconstr=&position=113.796248,34.800624&token=<token>&idnum=<idnum>
 → {"status":0,"data":"69681480"}
 ```
+
+抓包实测（2026-11-08 18:40–18:42，小程序真机连续打卡 3 次）：
+
+- 信标模式表单顺序为 `pid, aid, iBeaconstr, position(空), token, idnum`，`iBeaconstr` 携带 **15 个**学校信标（major 均为 1，RSSI -73 ~ -101 dBm，**未按 RSSI 排序**——服务端不依赖顺序），记录 `position=教学楼(精准定位)`、`location_type=1`、`GPS_info` 为空
+- 同一小程序 50 秒后一次 GPS 打卡记录 `position=在校(精准定位)`、`location_type=3`、`GPS_info=113.797687,34.799364`：**「教学楼」与「在校」完全由是否携带有效 `iBeaconstr` 决定**，App 端只传 GPS 时必然显示「在校」
+- 教学楼打卡一直显示「在校」= App 从未发出有效 `iBeaconstr`（扫描失败）。已知根因：manifest 的 `BLUETOOTH_SCAN` 未加 `usesPermissionFlags="neverForLocation"` 时，Android 12+ 要求同时授予「精确位置」且系统定位开关开启才回传扫描结果，否则**静默过滤**（已修复：加 flag 后仅需「附近的设备」权限即可扫描信标）
 
 - **自由签到不需要蓝牙数据**：`iBeaconstr` 为空字符串也能成功，服务端按 GPS 判定「在校(精准定位)」（`location_type=3`）。
 - 小程序里的 `bluetooth/bluetooth` 页面只用于**课堂签到 / 查寝**等带 `scheduleid`/`lessonid`/`signinid` 的签到类型（另有刷脸流程 `camera/camera`），与「立即打卡」不是同一条链路。
@@ -883,21 +889,39 @@ GET  应用入口（未登录）
 | `THZT` | 退回状态（1=已退回） | `0` |
 | `XJZT` / `XJZT_DISPLAY` | 销假状态 | `0` / `未销假` |
 | `SQRQ` / `CZRQ` | 申请日期 / 操作日期 | `2026-10-17` / `Oct 17, 2026 9:38:57 PM` |
-| `ZMCL` | 证明材料附件 ID | `1792244351241261` |
+| `ZMCL` | 证明材料附件组 token（非单个文件 ID） | `1792244351241261` |
 | `XN` / `XQ` | 学年 / 学期 | `2026` / `1` |
 
-### 12.3 申请提交（待抓包）
+### 12.3 申请提交
 
 表单模型 `yddxzxsqjsqbd`（申请）/ `yddxsqjxqbd`（详情），控件：QJLX、QJXZ、QJTS、QJSY、ZMCL（uploadmuiltimage 附件）、SJH。
-**保存/提交接口未在抓包中出现**（2026-10-31 抓包只到表单页打开），需补抓一次真实提交流程后接入。
+保存接口为 POST `MobileServiceStudentApply/saveStudentLeaveRecord.do`，表单参数 `data=<urlencoded JSON>`，`ZMCL` 使用上传接口返回的附件组 token。
 
-### 12.4 经贸+ 实现
+### 12.4 证明材料上传
+
+学校 `uploadmuiltimage` 组件默认最多 9 张、每张小于 5000 KB，支持 JPG/JPEG、PNG、GIF、BMP。其 SDK 实际上传协议：
+
+```text
+POST /xsfw/sys/emapcomponent/file/uploadTempFileAsAttachment.do
+Content-Type: multipart/form-data
+
+files     = 图片二进制（学校 SDK 文件名使用 <fileToken>.jpeg）
+scope     = 附件组 scope（毫秒时间戳 + 2 位随机数）
+fileToken = scope + "1"；追加图片时复用，scope 去掉末尾 "1"
+storeId   = image
+```
+
+成功响应为 `{"success":true,...}`。同一申请的多张图片必须复用同一个 `fileToken`，最终把该 token 填入保存请求的 `ZMCL`。
+附件列表接口为 GET `/xsfw/sys/emapcomponent/file/getUploadedAttachment/<fileToken>.do`。
+
+### 12.5 经贸+ 实现
 
 - `src-tauri/src/ehall.rs`：纯 Rust CAS 直登（`checkLogin.do` 加密复刻 + fm1 提交 + 会话验证），
-  会话缓存 25 分钟，接口失败自动重登一次；`qj_records` / `qj_can_apply` 命令。
+  会话缓存 25 分钟，接口失败自动重登一次；请假记录、字典、原生图片上传与申请提交。
+- 前端 `src/pages/qj/QjApplyPage.tsx`：原生选择图片，校验数量、大小和文件类型，上传成功后把附件 token 随申请提交。
 - 统一认证凭据：统一认证登录时另存 `cas_cred`（`kq_cred` 可能被打卡页手动登录覆盖为考勤密码，不作首选）。
-- 前端 `src/pages/qj/QjPage.tsx`：请假记录列表；发起申请经「学校原生界面」内嵌页（工具箱也保留入口）。
+- 上传为写操作，不自动重试，避免网络超时后重复附件；请假保存同样只发送一次。
 
 ---
 
-*最后更新：2026-10-31*
+*最后更新：2026-12-05*

@@ -34,6 +34,7 @@ export default function LeaveApplyPage() {
   const [destination, setDestination] = useState('')
   const [trafficIdx, setTrafficIdx] = useState(0)
   const [submitting, setSubmitting] = useState(false)
+  const [uncertain, setUncertain] = useState(false)
 
   useEffect(() => {
     api
@@ -78,7 +79,7 @@ export default function LeaveApplyPage() {
   }
 
   const submit = async () => {
-    if (submitting) return
+    if (submitting || uncertain) return
     const err = validate()
     if (err) {
       Toast.show({ content: err, duration: 2200 })
@@ -111,7 +112,9 @@ export default function LeaveApplyPage() {
       Toast.show({ content: '提交成功' })
       setTimeout(() => navigate(-1), 900)
     } catch (e) {
-      Dialog.alert({ title: '提交失败', content: String(e), })
+      const message = String(e)
+      setUncertain(message.includes('结果不确定'))
+      Dialog.alert({ title: message.includes('结果不确定') ? '提交结果待确认' : '提交失败', content: message })
     } finally {
       setSubmitting(false)
     }
@@ -219,9 +222,14 @@ export default function LeaveApplyPage() {
         <TextArea value={reason} onChange={setReason} placeholder="请简述外出事由" maxLength={30} rows={3} />
         <div className="jm-counter">{reason.length}/30</div>
 
-        <Button block color="primary" size="large" style={{ marginTop: 20 }} loading={submitting} onClick={submit}>
-          提交申请
+        <Button block color="primary" size="large" style={{ marginTop: 20 }} loading={submitting} disabled={uncertain} onClick={submit}>
+          {uncertain ? '结果待确认，请先查看记录' : '提交申请'}
         </Button>
+        {uncertain ? (
+          <Button block fill="outline" style={{ marginTop: 8 }} onClick={() => navigate('/leave', { replace: true })}>
+            查看登记记录
+          </Button>
+        ) : null}
       </div>
     </SubPage>
   )

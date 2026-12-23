@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Button, List, Toast } from 'antd-mobile'
 import SubPage from '@/components/SubPage'
 import { api } from '@/api'
-import { isTokenExpired, storeApi } from '@/api/store'
+import { storeApi } from '@/api/store'
 
 /** 数据分类：勾选清除 */
 interface Category {
@@ -20,17 +20,14 @@ const CATEGORIES: Category[] = [
   {
     id: 'login',
     name: '登录状态',
-    desc: '统一认证 token 与个人信息缓存',
+    desc: '统一认证登录态、记住的账号密码与个人信息',
     color: '#005dac',
     count: async () => {
-      const token = await storeApi.getLoginToken()
-      const person = await storeApi.getPerson()
-      return (token && !isTokenExpired(token) ? 1 : 0) + (person ? 1 : 0)
+      const keys = ['login_token', 'person', 'cas_cred']
+      const values = await Promise.all(keys.map((k) => api.storeGet(k)))
+      return values.filter((v) => v !== null && v !== undefined).length
     },
-    clear: async () => {
-      await storeApi.setLoginToken(null)
-      await storeApi.setPerson(null)
-    }
+    clear: () => api.authLogout()
   },
   {
     id: 'link',
@@ -48,7 +45,8 @@ const CATEGORIES: Category[] = [
     count: async () => {
       const auth = await api.storeGet('kq_auth')
       const cred = await api.storeGet('kq_cred')
-      return (auth ? 1 : 0) + (cred ? 1 : 0)
+      const pos = await api.storeGet('kq_last_pos')
+      return (auth ? 1 : 0) + (cred ? 1 : 0) + (pos ? 1 : 0)
     },
     clear: () => api.kqLogout()
   },

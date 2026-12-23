@@ -6,17 +6,18 @@ import type { ReactNode } from 'react'
 interface SubPageProps {
   title: string
   right?: ReactNode
+  backTo?: string
   children: ReactNode
 }
 
-export default function SubPage({ title, right, children }: SubPageProps) {
+export default function SubPage({ title, right, backTo, children }: SubPageProps) {
   const navigate = useNavigate()
 
   return (
     <div className="app-page app-page--sub">
       <NavBar
         backIcon
-        onBack={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+        onBack={() => (backTo ? navigate(backTo, { replace: true }) : window.history.length > 1 ? navigate(-1) : navigate('/'))}
         right={right}
         style={
           {

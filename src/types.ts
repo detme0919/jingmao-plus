@@ -77,6 +77,17 @@ export interface QjRecord {
   term: string
 }
 
+/** 请假字典（类型 / 性质） */
+export interface QjDictItem {
+  id: string
+  name: string
+}
+
+export interface QjDicts {
+  leaveTypes: QjDictItem[]
+  natures: QjDictItem[]
+}
+
 export interface LeavePage {
   list: LeaveRecord[]
   totalPage: number
@@ -101,6 +112,7 @@ export interface Person {
 export interface TokenRecord {
   token: string
   kqAutoLogin?: boolean
+  rememberCredentials?: boolean
   url: string
   expire: number
   savedAt: number

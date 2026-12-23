@@ -7,6 +7,8 @@ mod course_parse;
 mod ehall;
 mod geo;
 mod geo_device;
+#[cfg(target_os = "android")]
+mod history;
 mod kq;
 mod leave;
 mod person;
@@ -17,9 +19,12 @@ use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_clipboard_manager::init())
-        .plugin(tauri_plugin_geolocation::init())
+        .plugin(tauri_plugin_geolocation::init());
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(history::init());
+    builder
         .setup(|app| {
             let dir = app
                 .path()
@@ -38,6 +43,7 @@ pub fn run() {
             commands::store_get,
             commands::store_set,
             commands::store_clear_all,
+            commands::auth_logout,
             commands::course_fetch_colleges,
             commands::course_fetch_classes,
             commands::course_query_table,
@@ -56,12 +62,23 @@ pub fn run() {
             commands::leave_submit,
             commands::person_detail,
             commands::cas_open_login,
+            cas::cas_capture_creds,
             commands::clipboard_detect_register_link,
             commands::official_url,
             commands::qj_records,
             commands::qj_can_apply,
+            commands::qj_dicts,
+            commands::qj_upload_material,
+            commands::qj_apply,
+            commands::qj_recall,
+            commands::qj_login_start,
+            commands::qj_login_captcha,
+            commands::qj_open_page,
             ble::ble_start,
             ble::ble_stop,
+            ble::ble_status,
+            ble::ble_request_permission,
+            ble::ble_diagnose,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

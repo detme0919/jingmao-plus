@@ -15,6 +15,7 @@ import LeaveApplyPage from '@/pages/leave/LeaveApplyPage'
 import LeaveDetailPage from '@/pages/leave/LeaveDetailPage'
 import KqPage from '@/pages/kq/KqPage'
 import QjPage from '@/pages/qj/QjPage'
+import QjApplyPage from '@/pages/qj/QjApplyPage'
 import SettingsPage from '@/pages/settings/SettingsPage'
 import DataManagePage from '@/pages/settings/DataManagePage'
 import AboutPage from '@/pages/about/AboutPage'
@@ -52,6 +53,7 @@ export default function App() {
         <Route path="/leave/detail/:id" element={<LeaveDetailPage />} />
         <Route path="/kq" element={<KqPage />} />
         <Route path="/qj" element={<QjPage />} />
+        <Route path="/qj/apply" element={<QjApplyPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/settings/data" element={<DataManagePage />} />
         <Route path="/about" element={<AboutPage />} />

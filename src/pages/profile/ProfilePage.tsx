@@ -32,7 +32,11 @@ export default function ProfilePage() {
     try {
       const record = await api.casOpenLogin()
       await storeApi.setLoginToken(record)
-      Toast.show({ content: record.kqAutoLogin ? '登录成功，打卡考勤已自动登录' : '登录成功' })
+      Toast.show({
+        content: record.kqAutoLogin
+          ? (record.rememberCredentials ? '登录成功，考勤已自动登录' : '登录成功，考勤本次会话已登录')
+          : '登录成功'
+      })
       try {
         await api.personDetail()
       } catch {
@@ -48,13 +52,18 @@ export default function ProfilePage() {
   const logout = async () => {
     const r = await Dialog.confirm({
       title: '退出登录',
-      content: '将清除统一认证登录状态，已保存的课表不受影响。',
+      content: '将清除统一认证登录状态、记住的账号密码及考勤登录态，已保存的课表不受影响。',
       confirmText: '退出',
       cancelText: '取消'
     })
     if (!r) return
-    await storeApi.setLoginToken(null)
-    await storeApi.setPerson(null)
+    try {
+      await api.authLogout()
+      await api.kqLogout()
+    } catch (e) {
+      Dialog.alert({ title: '退出失败', content: String(e) })
+      return
+    }
     setToken(null)
     setPerson(null)
     Toast.show({ content: '已退出登录' })

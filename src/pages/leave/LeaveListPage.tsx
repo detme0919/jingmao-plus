@@ -16,6 +16,12 @@ export const LEAVE_STATUS: Record<string, { text: string; cls: string }> = {
 
 export const TRAFFIC_WAYS = ['公共交通', '打车', '私家车', '其他']
 
+/** 字段是否有实际内容（过滤接口返回的单字符编码/占位值） */
+export function meaningful(v: string | undefined | null): boolean {
+  const t = (v ?? '').trim()
+  return t.length > 1 || (t.length === 1 && !/^\d$/.test(t))
+}
+
 export function trafficLabel(v: string): string {
   const n = parseInt(v, 10)
   return TRAFFIC_WAYS[n - 1] || v || '-'
@@ -126,10 +132,15 @@ export default function LeaveListPage() {
                   extra={<Tag color={statusColor(st.cls)} fill="outline">{st.text}</Tag>}
                   description={
                     <>
-                      <div>
-                        {r.destination || '-'} · {trafficLabel(r.trafficWay)}
-                      </div>
-                      <div style={{ color: 'var(--jm-ink-3)' }}>{r.reason || '（无事由）'}</div>
+                      {meaningful(r.destination) ? (
+                        <div>
+                          {r.destination}
+                          {meaningful(trafficLabel(r.trafficWay)) ? ` · ${trafficLabel(r.trafficWay)}` : ''}
+                        </div>
+                      ) : null}
+                      {meaningful(r.reason) ? (
+                        <div style={{ color: 'var(--jm-ink-3)' }}>{r.reason}</div>
+                      ) : null}
                     </>
                   }
                 >

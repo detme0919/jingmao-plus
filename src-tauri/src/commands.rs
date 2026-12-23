@@ -30,8 +30,21 @@ pub fn store_set(store: State<'_, Store>, key: String, value: Value) -> Result<(
 }
 
 #[tauri::command]
-pub fn store_clear_all(store: State<'_, Store>) -> Result<(), String> {
-    store.clear_all()
+pub async fn store_clear_all(store: State<'_, Store>) -> Result<(), String> {
+    store.clear_all()?;
+    crate::cas::clear_runtime();
+    crate::ehall::clear_runtime().await;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn auth_logout(store: State<'_, Store>) -> Result<(), String> {
+    for key in ["login_token", "person", "cas_cred"] {
+        store.set(key, Value::Null)?;
+    }
+    crate::cas::clear_runtime();
+    crate::ehall::clear_runtime().await;
+    Ok(())
 }
 
 // ---------- 课程表 ----------
@@ -192,6 +205,7 @@ pub fn kq_logout(app: AppHandle) -> Result<(), String> {
     let store = app.state::<Store>();
     store.set("kq_auth", Value::Null)?;
     store.set("kq_cred", Value::Null)?;
+    store.set("kq_last_pos", Value::Null)?;
     Ok(())
 }
 
@@ -215,16 +229,52 @@ pub async fn kq_punch(app: AppHandle) -> Result<Value, String> {
     if profile.idnum.is_empty() {
         return Err("考勤个人信息缺少学号，无法打卡".into());
     }
-    // 蓝牙信标优先（学校「教学楼精准定位」）；无信标/无权限时回退 GPS
-    let (position, ibeaconstr, mode) = match crate::ble::scan_ibeaconstr(&app, 5000).await {
-        Ok(Some(s)) => (String::new(), s, "蓝牙信标"),
-        _ => {
-            let pos = crate::geo_device::locate_gcj02(&app).await?;
-            (pos, String::new(), "GPS")
+    // 蓝牙信标优先（学校「教学楼精准定位」）；GPS 后台预取，无信标时直接取结果
+    // （串行等待会导致 BLE 5s + GPS 9s + GPS 7s = 21s 超时）
+    let app_gps = app.clone();
+    let gps_handle = tauri::async_runtime::spawn(async move {
+        crate::geo_device::locate_gcj02(&app_gps).await
+    });
+
+    let scan = crate::ble::scan_ibeaconstr(&app, 5_000).await;
+
+    let (position, ibeaconstr, mode, diag) = match scan.ibeaconstr {
+        Some(s) => {
+            // 蓝牙信标先到：取消 GPS，用信标
+            gps_handle.abort();
+            (String::new(), s, "蓝牙信标", (scan.total, scan.school, scan.status))
+        }
+        None => {
+            // BLE 没有信标（或失败），等 GPS 结果（GPS 已在后台跑了 5 秒）
+            match gps_handle.await {
+                Ok(Ok(pos)) => {
+                    (pos.clone(), String::new(), "GPS", (scan.total, scan.school, scan.status))
+                }
+                Ok(Err(gps_err)) => {
+                    let retry = crate::ble::scan_ibeaconstr(&app, 10_000).await;
+                    match retry.ibeaconstr {
+                        Some(s) => (String::new(), s, "蓝牙信标", (retry.total, retry.school, retry.status)),
+                        None => {
+                            return Err(format!(
+                                "定位失败：教室内 GPS 无信号，且未扫到教室蓝牙信标（状态 {}，扫到 {} 个蓝牙设备）。请确认蓝牙已开启并授予「附近的设备」权限。原始错误：{}",
+                                retry.status, retry.total, gps_err
+                            ))
+                        }
+                    }
+                }
+                Err(e) => return Err(format!("定位任务异常：{e}")),
+            }
         }
     };
+    let (ble_total, ble_school, ble_status) = diag;
     crate::kq::punch(&auth, &profile.idnum, &position, &ibeaconstr).await?;
-    Ok(json!({"mode": mode}))
+    Ok(json!({
+        "mode": mode,
+        "ibeacon": !ibeaconstr.is_empty(),
+        "bleTotal": ble_total,
+        "bleSchool": ble_school,
+        "bleStatus": ble_status
+    }))
 }
 
 // ---------- 出校登记 ----------
@@ -319,10 +369,14 @@ pub async fn person_detail(app: AppHandle) -> Result<Value, String> {
 
 #[tauri::command]
 pub async fn cas_open_login(app: AppHandle, force: Option<bool>) -> Result<Value, String> {
-    match crate::cas::open_login(app.clone(), force.unwrap_or(false)).await {
+    let force = force.unwrap_or(false);
+    match crate::cas::open_login(app.clone(), force).await {
         Ok(record) => {
-            let store = app.state::<Store>();
-            store.set("login_token", record.clone())?;
+            let _ = crate::ehall::import_webview_session(&app).await;
+            if crate::cas::record_has_token(&record) {
+                let store = app.state::<Store>();
+                store.set("login_token", record.clone())?;
+            }
             Ok(record)
         }
         Err(e) if e == "__cancelled__" => Err("__cancelled__".into()),
@@ -432,4 +486,51 @@ pub async fn qj_records(app: AppHandle) -> Result<Vec<crate::ehall::QjRecord>, S
 #[tauri::command]
 pub async fn qj_can_apply(app: AppHandle) -> Result<bool, String> {
     crate::ehall::can_apply(&app).await
+}
+
+/// 请假类型 / 性质字典
+#[tauri::command]
+pub async fn qj_dicts(app: AppHandle) -> Result<crate::ehall::QjDicts, String> {
+    crate::ehall::dicts(&app).await
+}
+
+#[tauri::command]
+pub async fn qj_upload_material(
+    app: AppHandle,
+    file_name: String,
+    mime_type: String,
+    data_base64: String,
+    existing_token: String,
+) -> Result<String, String> {
+    crate::ehall::upload_material(&app, &file_name, &mime_type, &data_base64, &existing_token).await
+}
+
+/// 发起请假申请
+#[tauri::command]
+pub async fn qj_apply(app: AppHandle, params: crate::ehall::QjApplyParams) -> Result<(), String> {
+    crate::ehall::apply(&app, &params).await
+}
+
+/// 撤回请假申请
+#[tauri::command]
+pub async fn qj_recall(app: AppHandle, sqbh: String) -> Result<(), String> {
+    crate::ehall::recall(&app, &sqbh).await
+}
+
+/// 原生登录第一步（需要验证码时返回图片）
+#[tauri::command]
+pub async fn qj_login_start(app: AppHandle) -> Result<crate::ehall::LoginStart, String> {
+    crate::ehall::login_start(&app).await
+}
+
+/// 原生登录第二步：提交图形验证码
+#[tauri::command]
+pub async fn qj_login_captcha(app: AppHandle, code: String) -> Result<(), String> {
+    crate::ehall::login_captcha(&app, &code).await
+}
+
+/// 直接打开学校请假页面（主 WebView 导航，注入返回按钮）
+#[tauri::command]
+pub async fn qj_open_page(app: AppHandle) -> Result<(), String> {
+    crate::cas::open_qj_page(app).await
 }

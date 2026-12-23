@@ -6,6 +6,7 @@ import type {
   LeavePage,
   LeaveRecord,
   OptionItem,
+  QjDicts,
   Person,
   QjRecord,
   RegisterLink,
@@ -55,9 +56,10 @@ function mockInvoke<T>(cmd: Cmd, args?: Args): Promise<T> {
     setTimeout(() => {
       switch (cmd) {
         case 'app_info':
-          return resolve({ name: 'jingmao-plus', version: '1.0.3', school: '河南经贸职业学院' } as T)
+          return resolve({ name: 'jingmao-plus', version: '1.0.4-fix9', school: '河南经贸职业学院' } as T)
         case 'store_set':
         case 'store_clear_all':
+        case 'auth_logout':
         case 'kq_logout':
         case 'leave_submit':
           return resolve(null as T)
@@ -65,6 +67,12 @@ function mockInvoke<T>(cmd: Cmd, args?: Args): Promise<T> {
           return resolve({ name: '预览同学', className: '26网络3班', academy: '信息学院', hasIdnum: true } as T)
         case 'kq_punch':
           return reject('打卡定位仅在 App 内可用')
+        case 'ble_status':
+          return resolve(0 as T)
+        case 'ble_request_permission':
+          return resolve(0 as T)
+        case 'ble_diagnose':
+          return resolve({ status: 0, devices: [] } as T)
         case 'store_get':
           if (args?.key === 'course_cache') return resolve(table as T)
           if (args?.key === 'course_selection') return resolve({ collegeValue: 'demo', classValue: 'demo-class', className: '预览·26网络3班', collegeName: '演示学院' } as T)
@@ -124,6 +132,29 @@ function mockInvoke<T>(cmd: Cmd, args?: Args): Promise<T> {
           ] as T)
         case 'qj_can_apply':
           return resolve(true as T)
+        case 'qj_dicts':
+          return resolve({
+            leaveTypes: [
+              { id: 'aaed995760fa458ab3f1bb45be0315d7', name: '病假（离校）' },
+              { id: '54790879d3334d21a6b2643dc556eee8', name: '病假（在校）' },
+              { id: '5be36836023545c2a916d1ead14c7e2a', name: '事假（在校）' },
+              { id: '92fd287ad55448c698a922e6923af774', name: '事假（离校）' }
+            ],
+            natures: [
+              { id: '1', name: '因私请假' },
+              { id: '2', name: '因公请假' }
+            ]
+          } as T)
+        case 'qj_apply':
+        case 'qj_recall':
+        case 'qj_login_captcha':
+          return resolve(null as T)
+        case 'qj_upload_material':
+          return resolve(`demo-attachment-${Date.now()}` as T)
+        case 'qj_open_page':
+          return resolve(null as T)
+        case 'qj_login_start':
+          return resolve({ needCaptcha: true, image: '' } as T)
         default:
           return reject(`浏览器预览不支持：${cmd}`)
       }
@@ -149,6 +180,7 @@ export const api = {
   storeGet: <T>(key: string) => call<T | null>('store_get', { key }),
   storeSet: (key: string, value: unknown) => call<void>('store_set', { key, value }),
   storeClearAll: () => call<void>('store_clear_all'),
+  authLogout: () => call<void>('auth_logout'),
 
   // 课程表
   courseColleges: () => call<OptionItem[]>('course_fetch_colleges'),
@@ -167,7 +199,11 @@ export const api = {
   kqCurrentWeek: () => call<{ week: number; total: number; ok: boolean }>('kq_current_week'),
   kqLogout: () => call<void>('kq_logout'),
   kqSavedCred: () => call<{ remember: boolean; username: string | null }>('kq_saved_cred'),
-  kqPunch: () => call<{ mode: string }>('kq_punch'),
+  kqPunch: () => call<{ mode: string; ibeacon?: boolean; bleTotal?: number; bleSchool?: number; bleStatus?: number }>('kq_punch'),
+  bleStatus: () => call<number>('ble_status'),
+  bleRequestPermission: () => call<number>('ble_request_permission'),
+  bleDiagnose: () =>
+    call<{ status: number; devices: Array<Record<string, unknown>> }>('ble_diagnose'),
 
   // 出校登记
   leaveList: (status: string, page: number) => call<LeavePage>('leave_list', { status, page }),
@@ -185,6 +221,26 @@ export const api = {
   // 学生请假（ehall）
   qjRecords: () => call<QjRecord[]>('qj_records'),
   qjCanApply: () => call<boolean>('qj_can_apply'),
+  qjDicts: () => call<QjDicts>('qj_dicts'),
+  qjUploadMaterial: (fileName: string, mimeType: string, dataBase64: string, existingToken: string) =>
+    call<string>('qj_upload_material', { fileName, mimeType, dataBase64, existingToken }),
+  qjApply: (p: {
+    qjlx: string
+    qjlxName: string
+    qjxz: string
+    qjxzName: string
+    startDate: string
+    startTime: string
+    endDate: string
+    endTime: string
+    reason: string
+    phone: string
+    zmcl: string
+  }) => call<void>('qj_apply', { params: p }),
+  qjRecall: (sqbh: string) => call<void>('qj_recall', { sqbh }),
+  qjLoginStart: () => call<{ needCaptcha: boolean; image: string }>('qj_login_start'),
+  qjLoginCaptcha: (code: string) => call<void>('qj_login_captcha', { code }),
+  qjOpenPage: () => call<void>('qj_open_page'),
 
   // 学校原生页面地址（用于内嵌 WebView）
   officialUrl: (target: 'kq' | 'leave' | 'qj') => call<string>('official_url', { target }),

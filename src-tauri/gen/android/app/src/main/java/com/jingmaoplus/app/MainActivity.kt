@@ -38,10 +38,25 @@ class MainActivity : TauriActivity() {
       WindowInsetsCompat.CONSUMED
     }
     // WebView 由 Rust 侧异步创建且页面可能整页重载（如统一认证登录返回），
-    // 定时补注入；注入同时写入 localStorage，页面侧启动时恢复
+    // 定时补注入；注入同时写入 localStorage，页面侧启动时恢复。
+    // 同时开启第三方 Cookie：内嵌 ehall/CAS iframe 依赖跨域 Cookie 维持会话，
+    // 默认拦截会导致验证码绑定失败（一直报验证码错误）
     for (delay in longArrayOf(400, 1200, 2500, 5000)) {
-      window.decorView.postDelayed({ injectSafeArea(0, 0) }, delay)
+      window.decorView.postDelayed({
+        injectSafeArea(0, 0)
+        enableThirdPartyCookies()
+      }, delay)
     }
+  }
+
+  private fun enableThirdPartyCookies() {
+    val web = findWebView(window.decorView as ViewGroup) ?: return
+    android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
+    android.webkit.CookieManager.getInstance().setAcceptCookie(true)
+    // 运行时设置（不修改自动生成文件，构建覆盖也无效）
+    web.settings.allowFileAccess = true
+    web.settings.allowContentAccess = true
+    web.settings.mediaPlaybackRequiresUserGesture = false
   }
 
   private fun findWebView(vg: ViewGroup): WebView? {
